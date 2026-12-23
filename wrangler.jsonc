@@ -1,5 +1,5 @@
 {
-  "name": "aryanasoft-erp",
+  "name": "aryanasoft-saas-erp",
   "compatibility_date": "2024-11-01",
   "assets": { "directory": "./dist", "not_found_handling": "single-page-application" }
 }
