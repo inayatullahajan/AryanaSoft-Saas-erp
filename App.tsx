@@ -1,0 +1,84 @@
+import { useEffect, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "./supabase";
+import Shell from "./Shell";
+
+export default function App() {
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [company, setCompany] = useState<string | null | undefined>(undefined);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const userId = session?.user.id;
+  const loadCompany = async () => {
+    setError("");
+    const { data, error } = await supabase.from("company_members")
+      .select("companies(name)").eq("user_id", userId!).eq("is_active", true).limit(1);
+    if (error) return setError(error.message);
+    const row = data[0] as unknown as { companies: { name: string } } | undefined;
+    setCompany(row?.companies.name ?? null);
+  };
+  useEffect(() => { setCompany(undefined); if (userId) void loadCompany(); }, [userId]);
+
+  if (session === undefined) return <p className="center">Loading…</p>;
+  if (!session) return <Login />;
+  if (error) return <div className="center"><p role="alert">{error}</p><button onClick={loadCompany}>Try again</button></div>;
+  if (company === undefined) return <p className="center">Loading…</p>;
+  if (company === null) return <NewCompany onDone={loadCompany} />;
+  return <Shell company={company} />;
+}
+
+function Login() {
+  const [signup, setSignup] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const creds = { email: String(f.get("email")), password: String(f.get("password")) };
+    setBusy(true); setMsg("");
+    const { data, error } = signup
+      ? await supabase.auth.signUp({ ...creds, options: { emailRedirectTo: location.origin } })
+      : await supabase.auth.signInWithPassword(creds);
+    setBusy(false);
+    if (error) setMsg(error.message);
+    else if (!data.session) setMsg("Check your email to confirm your account, then sign in.");
+  };
+  return (
+    <form className="auth" onSubmit={submit}>
+      <h1>AryanaSoft</h1>
+      <label>Email<input name="email" type="email" required autoComplete="email" /></label>
+      <label>Password<input name="password" type="password" required minLength={8} autoComplete={signup ? "new-password" : "current-password"} /></label>
+      <button className="primary" disabled={busy}>{signup ? "Create account" : "Sign in"}</button>
+      {msg && <p role="alert">{msg}</p>}
+      <button type="button" onClick={() => { setSignup(!signup); setMsg(""); }}>{signup ? "I already have an account" : "Create a new account"}</button>
+    </form>
+  );
+}
+
+function NewCompany({ onDone }: { onDone: () => void }) {
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setBusy(true);
+    const name = String(new FormData(e.currentTarget).get("name")).trim();
+    const { error } = await supabase.rpc("create_company", { p_name: name });
+    setBusy(false);
+    if (error) setMsg(error.message); else onDone();
+  };
+  return (
+    <form className="auth" onSubmit={submit}>
+      <h1>Set up your company</h1>
+      <label>Company name<input name="name" required /></label>
+      <button className="primary" disabled={busy}>Create company</button>
+      {msg && <p role="alert">{msg}</p>}
+      <button type="button" onClick={() => supabase.auth.signOut()}>Sign out</button>
+    </form>
+  );
+}
