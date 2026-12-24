@@ -3,6 +3,7 @@ import { Bell, ChevronDown, LogOut, Settings, Users, Truck, Package, MapPin } fr
 import { supabase } from "./supabase";
 import Parties, { AreaList } from "./Parties";
 import Products from "./Products";
+import PurchaseBill from "./PurchaseBill";
 import { consoles, globalItems, type ConsoleName, type Item } from "./modules";
 
 const mouse = (fn: () => void) => (e: React.PointerEvent) => { if (e.pointerType === "mouse") fn(); };
@@ -72,8 +73,8 @@ export default function Shell({ company, companyId }: { company: string; company
             <>
               <h1>Dashboard</h1>
               <div className="quick">
-                {([["Customers", Users], ["Suppliers", Truck], ["Inventory", Package], ["Area List", MapPin]] as Item[]).map(([name, Icon]) => (
-                  <button key={name} onClick={() => { setStockFilter("all"); setCon(name === "Suppliers" ? "Supplier" : "Customer"); setPage(name); }}><Icon size={18} />{name}</button>
+                {([["Customers", Users], ["Suppliers", Truck], ["Inventory", Package], ["Purchase Bill", Truck], ["Area List", MapPin]] as Item[]).map(([name, Icon]) => (
+                  <button key={name} onClick={() => { setStockFilter("all"); setCon(name === "Suppliers" || name === "Purchase Bill" ? "Supplier" : "Customer"); setPage(name); }}><Icon size={18} />{name}</button>
                 ))}
               </div>
               <div className="grid">
@@ -87,6 +88,8 @@ export default function Shell({ company, companyId }: { company: string; company
             <Parties key={page} companyId={companyId} role={page === "Customers" ? "customer" : "supplier"} />
           ) : page === "Inventory" ? (
             <Products key={stockFilter} companyId={companyId} initialStatus={stockFilter} />
+          ) : page === "Purchase Bill" ? (
+            <PurchaseBill companyId={companyId} />
           ) : page === "Area List" ? (
             <AreaList companyId={companyId} />
           ) : (
