@@ -13,3 +13,8 @@ summary { cursor: pointer; list-style: none; padding: 0 8px; }
 .modal form { width: min(420px, 100%); max-height: 90vh; overflow: auto; background: #fff; border-radius: 12px; padding: 18px; display: grid; gap: 10px; }
 .modal label { display: grid; gap: 4px; }
 .modal fieldset { display: grid; gap: 8px; border: 1px solid #e1e6ee; border-radius: 8px; }
+.modal label.check { display: flex; gap: 8px; align-items: center; }
+td small.warn { color: #c2410c; font-weight: 600; }
+.badge { position: absolute; top: 0; right: 0; min-width: 16px; padding: 0 4px; border-radius: 8px; background: #dc2626; font-size: 10px; line-height: 16px; }
+.bell { position: relative; }
+@media print { .side, header, .crumb, .bar { display: none !important; } .wrap { margin: 0; } }

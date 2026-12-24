@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
+import { BusyButton, toast } from "./ui";
 import "./parties.css";
 
 type Party = { id: string; name: string; phone: string; email: string | null; address: string | null; area_id: string | null; area_name: string | null; is_customer: boolean; is_supplier: boolean; is_active: boolean; credit_limit: number; balance: number; last_activity: string | null; total: number };
@@ -25,7 +26,7 @@ export default function Parties({ companyId, role }: { companyId: string; role: 
     if (!window.confirm(`Delete ${p.name}?`)) return;
     const { error } = await supabase.rpc("delete_party", { p_party: p.id });
     setMsg(error ? error.message : "");
-    if (!error) void load();
+    if (!error) { toast("Deleted"); void load(); }
   };
   const total = rows[0]?.total ?? 0;
 
@@ -130,6 +131,7 @@ function Form({ companyId, party, onClose, onSaved }: { companyId: string; party
       if (res.error) { setBusy(false); return setMsg(`Party saved, but the opening balance was not: ${res.error.message}`); }
     }
     setBusy(false);
+    toast("Saved");
     onSaved();
   };
 
@@ -137,19 +139,19 @@ function Form({ companyId, party, onClose, onSaved }: { companyId: string; party
     <div className="modal" role="dialog" aria-modal="true">
       <form onSubmit={save}>
         <h2>{party.id ? "Edit" : "New"} party</h2>
-        <label>Name *<input name="name" required defaultValue={party.name ?? ""} /></label>
-        <label>Phone *<input name="phone" type="tel" required defaultValue={party.phone ?? ""} /></label>
-        <label>Email<input name="email" type="email" defaultValue={party.email ?? ""} /></label>
-        <label>Area
+        <label>Party Name *<input name="name" required defaultValue={party.name ?? ""} /></label>
+        <label>Contact Number *<input name="phone" type="tel" required defaultValue={party.phone ?? ""} /></label>
+        <label>Email Address<input name="email" type="email" defaultValue={party.email ?? ""} /></label>
+        <label>Area / City
           <select value={area} onChange={(e) => setArea(e.target.value)}>
             <option value="">No area</option>
             {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </label>
-        <label>Address<input name="address" defaultValue={party.address ?? ""} /></label>
-        <label>Type<select name="type" defaultValue={start}><option value="customer">Customer</option><option value="supplier">Supplier</option><option value="both">Both</option></select></label>
-        <label>Status<select name="status" defaultValue={party.is_active === false ? "inactive" : "active"}><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
-        <label>Credit limit<input name="credit_limit" type="number" min="0" step="any" defaultValue={party.credit_limit || ""} /></label>
+        <label>Street Address<input name="address" defaultValue={party.address ?? ""} /></label>
+        <label>Party Type<select name="type" defaultValue={start}><option value="customer">Customer</option><option value="supplier">Supplier</option><option value="both">Both</option></select></label>
+        <label>Party Status<select name="status" defaultValue={party.is_active === false ? "inactive" : "active"}><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+        <label>Credit Limit<input name="credit_limit" type="number" min="0" step="any" defaultValue={party.credit_limit || ""} /></label>
         <fieldset disabled={locked || !ready}>
           <legend>Opening balance</legend>
           <input aria-label="Opening amount" type="number" min="0" step="0.01" placeholder="Amount" value={opening.amount} onChange={(e) => setOpening({ ...opening, amount: e.target.value })} />
@@ -161,7 +163,7 @@ function Form({ companyId, party, onClose, onSaved }: { companyId: string; party
           {locked && <small>Locked: this party has transactions.</small>}
         </fieldset>
         {msg && <p role="alert">{msg}</p>}
-        <div className="bar"><button className="primary" disabled={busy || !ready}>Save</button><button type="button" onClick={id && !party.id ? onSaved : onClose}>Cancel</button></div>
+        <div className="bar"><BusyButton className="primary" busy={busy} disabled={!ready}>Save</BusyButton><button type="button" onClick={id && !party.id ? onSaved : onClose}>Cancel</button></div>
       </form>
     </div>
   );
@@ -171,18 +173,21 @@ export function AreaList({ companyId }: { companyId: string }) {
   const { areas, load } = useAreas(companyId);
   const [name, setName] = useState("");
   const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || busy) return;
+    setBusy(true);
     const { error } = await supabase.from("areas").insert({ company_id: companyId, name: name.trim() });
     setMsg(error ? error.message : "");
-    if (!error) { setName(""); void load(); }
+    setBusy(false);
+    if (!error) { setName(""); toast("Area added"); void load(); }
   };
   return (
     <div className="card">
       <form className="bar" onSubmit={add}>
         <input aria-label="Area or city name" placeholder="Area / city name" value={name} onChange={(e) => setName(e.target.value)} />
-        <button className="primary">+ Add area</button>
+        <BusyButton className="primary" busy={busy}>+ Add area</BusyButton>
       </form>
       {msg && <p role="alert">{msg}</p>}
       <ul>{areas.map((a) => <li key={a.id}>{a.name}</li>)}</ul>
