@@ -11,11 +11,17 @@ export function BusyButton({ busy, busyText = "Saving…", children, disabled, .
 }
 
 /** Short confirmation message at the bottom of the screen. */
-export function toast(text: string) {
+export function toast(text: string, kind: "ok" | "error" = "ok") {
+  if (!text) return;
+  document.querySelectorAll(".toast").forEach((t) => t.remove());
   const el = document.createElement("div");
-  el.className = "toast";
+  el.className = `toast ${kind}`;
   el.setAttribute("role", "status");
-  el.textContent = `✓ ${text}`;
+  el.textContent = `${kind === "ok" ? "✓" : "⚠"} ${text}`;
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), 2500);
+  setTimeout(() => el.classList.add("out"), kind === "ok" ? 2000 : 4000);
+  setTimeout(() => el.remove(), kind === "ok" ? 2400 : 4400);
 }
+
+/** Errors and warnings from every module appear in the same place, under the top bar. */
+export const notify = (text: string) => toast(text, "error");

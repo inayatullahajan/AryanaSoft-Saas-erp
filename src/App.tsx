@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import Shell from "./Shell";
-import { BusyButton } from "./ui";
+import { BusyButton, notify } from "./ui";
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -36,7 +36,7 @@ export default function App() {
 
 function Login() {
   const [signup, setSignup] = useState(false);
-  const [msg, setMsg] = useState("");
+  const setMsg = notify;
   const [busy, setBusy] = useState(false);
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -56,20 +56,20 @@ function Login() {
       <label>Email<input name="email" type="email" required autoComplete="email" /></label>
       <label>Password<input name="password" type="password" required minLength={8} autoComplete={signup ? "new-password" : "current-password"} /></label>
       <BusyButton className="primary" busy={busy} busyText="Please wait…">{signup ? "Create account" : "Sign in"}</BusyButton>
-      {msg && <p role="alert">{msg}</p>}
       <button type="button" onClick={() => { setSignup(!signup); setMsg(""); }}>{signup ? "I already have an account" : "Create a new account"}</button>
     </form>
   );
 }
 
 function NewCompany({ onDone }: { onDone: () => void }) {
-  const [msg, setMsg] = useState("");
+  const setMsg = notify;
   const [busy, setBusy] = useState(false);
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setBusy(true);
-    const name = String(new FormData(e.currentTarget).get("name")).trim();
-    const { error } = await supabase.rpc("create_company", { p_name: name });
+    const f = new FormData(e.currentTarget);
+    const name = String(f.get("name")).trim();
+    const { error } = await supabase.rpc("create_company", { p_name: name, p_costing: String(f.get("costing")) });
     setBusy(false);
     if (error) setMsg(error.message); else onDone();
   };
@@ -77,8 +77,14 @@ function NewCompany({ onDone }: { onDone: () => void }) {
     <form className="auth" onSubmit={submit}>
       <h1>Set up your company</h1>
       <label>Company name<input name="name" required /></label>
+      <label>Inventory Costing Method
+        <select name="costing" defaultValue="weighted_average">
+          <option value="weighted_average">Weighted Average Cost</option>
+          <option value="fifo">FIFO (First In, First Out)</option>
+        </select>
+        <small>This is chosen once and cannot be changed later.</small>
+      </label>
       <BusyButton className="primary" busy={busy}>Create company</BusyButton>
-      {msg && <p role="alert">{msg}</p>}
       <button type="button" onClick={() => supabase.auth.signOut()}>Sign out</button>
     </form>
   );

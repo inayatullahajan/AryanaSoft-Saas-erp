@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
-import { BusyButton } from "./ui";
+import { BusyButton, notify } from "./ui";
 
 const today = () => new Date().toISOString().slice(0, 10);
 type Row = { posting_date: string; document: string; kind: string; warehouse: string; party: string | null; qty_in: number; qty_out: number; unit_cost: number | null; balance: number };
@@ -53,7 +53,7 @@ export function ProductLedger({ companyId, product, onBack }: { companyId: strin
 
 export function OpeningStock({ companyId, product, onClose, onSaved }: { companyId: string; product: { id: string; name: string }; onClose: () => void; onSaved: () => void }) {
   const [warehouses, setWarehouses] = useState<{ id: string; name: string }[]>([]);
-  const [msg, setMsg] = useState("");
+  const setMsg = notify;
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     const { data } = await supabase.from("warehouses").select("id,name").eq("company_id", companyId).eq("is_active", true).order("name");
@@ -78,7 +78,6 @@ export function OpeningStock({ companyId, product, onClose, onSaved }: { company
         <label>Quantity<input name="qty" type="number" min="0" step="any" required /></label>
         <label>Unit Cost<input name="cost" type="number" min="0" step="any" required /></label>
         <label>Entry Date<input name="date" type="date" defaultValue={today()} required /></label>
-        {msg && <p role="alert">{msg}</p>}
         <div className="bar"><BusyButton className="primary" busy={busy}>Save Opening Stock</BusyButton><button type="button" onClick={onClose}>Cancel</button></div>
       </form>
     </div>

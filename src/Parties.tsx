@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
-import { BusyButton, toast } from "./ui";
+import { BusyButton, toast, notify } from "./ui";
 import "./parties.css";
 
 type Party = { id: string; name: string; phone: string; email: string | null; address: string | null; area_id: string | null; area_name: string | null; is_customer: boolean; is_supplier: boolean; is_active: boolean; credit_limit: number; balance: number; last_activity: string | null; total: number };
@@ -13,7 +13,7 @@ export default function Parties({ companyId, role }: { companyId: string; role: 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(0);
-  const [msg, setMsg] = useState("");
+  const setMsg = notify;
   const [edit, setEdit] = useState<Partial<Party> | null>(null);
 
   const load = useCallback(async () => {
@@ -39,7 +39,6 @@ export default function Parties({ companyId, role }: { companyId: string; role: 
         ))}
         <button className="primary" onClick={() => setEdit({ is_customer: role === "customer", is_supplier: role === "supplier", is_active: true })}>+ Add {role}</button>
       </div>
-      {msg && <p role="alert">{msg}</p>}
       <div className="scroll">
         <table>
           <thead><tr><th>Name</th><th>Area</th><th>Last activity</th><th>Balance</th><th>Credit limit</th><th>Type</th><th>Status</th><th></th></tr></thead>
@@ -88,7 +87,7 @@ function useAreas(companyId: string) {
 function Form({ companyId, party, onClose, onSaved }: { companyId: string; party: Partial<Party>; onClose: () => void; onSaved: () => void }) {
   const { areas } = useAreas(companyId);
   const [area, setArea] = useState(party.area_id ?? "");
-  const [msg, setMsg] = useState("");
+  const setMsg = notify;
   const [busy, setBusy] = useState(false);
   const [id, setId] = useState(party.id);
   const today = new Date().toISOString().slice(0, 10);
@@ -162,7 +161,6 @@ function Form({ companyId, party, onClose, onSaved }: { companyId: string; party
           <input aria-label="Opening date" type="date" required value={opening.date} onChange={(e) => setOpening({ ...opening, date: e.target.value })} />
           {locked && <small>Locked: this party has transactions.</small>}
         </fieldset>
-        {msg && <p role="alert">{msg}</p>}
         <div className="bar"><BusyButton className="primary" busy={busy} disabled={!ready}>Save</BusyButton><button type="button" onClick={id && !party.id ? onSaved : onClose}>Cancel</button></div>
       </form>
     </div>
@@ -172,7 +170,7 @@ function Form({ companyId, party, onClose, onSaved }: { companyId: string; party
 export function AreaList({ companyId }: { companyId: string }) {
   const { areas, load } = useAreas(companyId);
   const [name, setName] = useState("");
-  const [msg, setMsg] = useState("");
+  const setMsg = notify;
   const [busy, setBusy] = useState(false);
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -189,7 +187,6 @@ export function AreaList({ companyId }: { companyId: string }) {
         <input aria-label="Area or city name" placeholder="Area / city name" value={name} onChange={(e) => setName(e.target.value)} />
         <BusyButton className="primary" busy={busy}>+ Add area</BusyButton>
       </form>
-      {msg && <p role="alert">{msg}</p>}
       <ul>{areas.map((a) => <li key={a.id}>{a.name}</li>)}</ul>
     </div>
   );

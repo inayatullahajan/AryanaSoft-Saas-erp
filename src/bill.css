@@ -1,11 +1,12 @@
 main:has(.bill) { max-width: none; padding: 10px; }
-.bill { display: grid; gap: 10px; grid-template-columns: minmax(260px,1fr) 3fr; grid-template-rows: auto minmax(110px,1fr) auto; height: calc(100vh - 112px); min-height: 520px; }
+.bill { display: grid; gap: 10px; grid-template-columns: minmax(260px,1fr) 3fr; align-items: start; grid-template-rows: auto auto auto; align-content: start; }
 .bill .card { padding: 12px; } .bill label { display: grid; gap: 3px; font-size: 12px; font-weight: 500; align-content: start; }
 .bill input:not([type=checkbox]), .bill select { height: 32px; padding: 0 8px; }
-.items { grid-row: 1 / -1; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
+.left { grid-row: 1 / -1; display: grid; gap: 10px; }
+.items { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
 .items h2, .items .wide { grid-column: 1 / -1; margin: 0; }
 .party { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
-.cart { overflow: auto; } .cart th { position: sticky; top: 0; } .cart th, .cart td { padding: 6px 10px; } .cart td button { min-height: 24px; }
+.cart { overflow: auto; min-height: 170px; max-height: 380px; align-self: stretch; } .cart th { position: sticky; top: 0; } .cart th, .cart td { padding: 6px 10px; } .cart td button { min-height: 24px; }
 .pay { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px 24px; align-content: start; }
 .pay > div { display: grid; gap: 6px; align-content: start; }
 .pay .line { display: flex; justify-content: space-between; margin: 0; }
@@ -21,5 +22,9 @@ main:has(.bill) { max-width: none; padding: 10px; }
 .drop div:hover, .drop div[aria-selected=true] { background: #eef4ff; } .drop small { color: #64748b; white-space: nowrap; }
 @media (max-width: 900px) {
   .bill { grid-template-columns: minmax(0,1fr); grid-template-rows: none; height: auto; }
-  .items { grid-row: auto; } .party { grid-template-columns: 1fr 1fr; } .pay { grid-template-columns: 1fr; } .pay .save .primary { width: 100%; }
+  .left { grid-row: auto; } .party { grid-template-columns: 1fr 1fr; } .pay { grid-template-columns: 1fr; } .pay .save .primary { width: 100%; }
 }
+.info h2 { margin: 0 0 6px; font-size: 14px; }
+.info p, .notes .line { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding: 2px 0; font-size: 12px; }
+.bill .notes { margin-top: 10px; }
+.notes textarea { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 10px; resize: vertical; }

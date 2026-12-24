@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
-import { BusyButton, toast } from "./ui";
+import { BusyButton, toast, notify } from "./ui";
 import { OpeningStock, ProductLedger } from "./Stock";
 import "./parties.css";
 
@@ -13,7 +13,7 @@ export default function Products({ companyId, initialStatus }: { companyId: stri
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState(initialStatus);
   const [page, setPage] = useState(0);
-  const [msg, setMsg] = useState("");
+  const setMsg = notify;
   const [edit, setEdit] = useState<Partial<Product> | null>(null);
 
   const [ledger, setLedger] = useState<Product | null>(null);
@@ -44,7 +44,6 @@ export default function Products({ companyId, initialStatus }: { companyId: stri
         ))}
         <button className="primary" onClick={() => setEdit({ is_active: true })}>+ Add Product</button>
       </div>
-      {msg && <p role="alert">{msg}</p>}
       <div className="scroll">
         <table>
           <thead><tr><th>Product Name</th><th>SKU / Barcode</th><th>Category</th><th>Stock on Hand</th><th>Purchase Price</th><th>Selling Price</th><th>Status</th><th></th></tr></thead>
@@ -82,7 +81,7 @@ function Form({ companyId, product, onClose, onSaved }: { companyId: string; pro
   const [category, setCategory] = useState(product.category_id ?? "");
   const [unit, setUnit] = useState(product.base_unit_id ?? "");
   const [newCategory, setNewCategory] = useState("");
-  const [msg, setMsg] = useState("");
+  const setMsg = notify;
   const [busy, setBusy] = useState(false);
 
   const [locked, setLocked] = useState(!!product.id);
@@ -158,7 +157,6 @@ function Form({ companyId, product, onClose, onSaved }: { companyId: string; pro
         <label>Product Status<select name="status" defaultValue={product.is_active === false ? "inactive" : "active"}><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
         <label className="check"><input type="checkbox" name="track_serial" defaultChecked={product.track_serial} />Serial Number / IMEI Tracking</label>
         <label className="check"><input type="checkbox" name="track_expiry" defaultChecked={product.track_expiry} />Expiry Date Tracking</label>
-        {msg && <p role="alert">{msg}</p>}
         <div className="bar"><BusyButton className="primary" busy={busy}>Save Product</BusyButton><button type="button" onClick={onClose}>Cancel</button></div>
       </form>
     </div>
