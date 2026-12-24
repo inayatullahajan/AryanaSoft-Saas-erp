@@ -57,7 +57,7 @@ export function OpeningStock({ companyId, product, onClose, onSaved }: { company
   const setMsg = notify;
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
-    const { data } = await supabase.from("warehouses").select("id,name").eq("company_id", companyId).eq("is_active", true).order("name");
+    const { data } = await supabase.from("warehouses").select("id,name").eq("company_id", companyId).eq("is_active", true).eq("kind", "normal").order("name");
     setWarehouses(data ?? []);
   }, [companyId]);
   useEffect(() => { void load(); }, [load]);

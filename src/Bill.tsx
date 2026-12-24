@@ -32,6 +32,7 @@ export default function Bill({ companyId, kind }: { companyId: string; kind: "sa
   const [notes, setNotes] = useState("");
   const [info, setInfo] = useState<Info | null>(null);
   const [saved, setSaved] = useState(0);
+  const [available, setAvailable] = useState(0);
   const [sup, setSup] = useState({ name: "", phone: "", address: "" });
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [items, setItems] = useState<Item[]>([]);
@@ -68,7 +69,7 @@ export default function Bill({ companyId, kind }: { companyId: string; kind: "sa
   useEffect(() => { const t = setTimeout(findSuppliers, 250); return () => clearTimeout(t); }, [findSuppliers]);
   useEffect(() => { const t = setTimeout(findItems, 250); return () => clearTimeout(t); }, [findItems]);
   useEffect(() => {
-    void supabase.from("warehouses").select("id,name").eq("company_id", companyId).eq("is_active", true).order("name").then(({ data }) => {
+    void supabase.from("warehouses").select("id,name").eq("company_id", companyId).eq("is_active", true).eq("kind", "normal").order("name").then(({ data }) => {
       setWarehouses(data ?? []);
       setHead((h) => ({ ...h, warehouse: h.warehouse || (data?.[0]?.id ?? "") }));
     });
@@ -78,10 +79,20 @@ export default function Bill({ companyId, kind }: { companyId: string; kind: "sa
     if (found) setItem((i) => ({ ...i, price: String(Number(sale ? found.sale_price : found.purchase_price) || ""), sale: String(Number(found.sale_price) || "") }));
   }, [found?.id]);
 
+  useEffect(() => {
+    setAvailable(0);
+    if (!found || !head.warehouse) return;
+    let live = true;
+    void supabase.rpc("warehouse_stock", { p_product: found.id, p_warehouse: head.warehouse, p_date: head.postDate }).then(({ data, error }) => {
+      if (error) notify(error.message); else if (live) setAvailable(Number(data));
+    });
+    return () => { live = false; };
+  }, [found?.id, head.warehouse, head.postDate, saved]);
+
   const addLine = () => {
     const quantity = Number(item.qty), price = Number(item.price), discount = Number(item.discount || 0);
     if (sale && !found) return setMsg("Select an item from the list.");
-    if (sale && found && lines.filter((l) => l.product_id === found.id).reduce((n, l) => n + l.quantity, quantity) > Number(found.stock)) return setMsg("Not enough stock for this item.");
+    if (sale && found && lines.filter((l) => l.product_id === found.id).reduce((n, l) => n + l.quantity, quantity) > available) return setMsg(`Only ${fmt(available)} in this warehouse on the posting date.`);
     if (!item.name.trim() || !(quantity > 0) || !(price > 0) || discount < 0 || discount > quantity * price) return setMsg("Enter item name, quantity, price and a valid discount.");
     setLines([...lines, { product_id: found?.id ?? null, name: found?.name ?? item.name.trim(), quantity, price, sale_price: Number(item.sale || 0), discount }]);
     setItem(blank);
@@ -140,7 +151,7 @@ export default function Bill({ companyId, kind }: { companyId: string; kind: "sa
         <div className="wide"><Combo label="Item Name / SKU / Barcode" inputRef={itemRef} value={item.name} options={items.map((i) => ({ id: i.id, name: i.name, note: `Stock ${fmt(Number(i.stock))} ${i.unit_name}` }))}
           onType={(name) => setItem({ ...blank, name })} onPick={(o) => setItem({ ...blank, name: o.name })} /></div>
         {num("price", sale ? "Selling Price" : "Purchase Price")}{!sale && num("sale", "Selling Price")}{num("qty", "Quantity")}{num("discount", "Item Discount (Rs)")}
-        <label className="wide">In Stock<input disabled value={found ? `${fmt(Number(found.stock))} ${found.unit_name}` : item.name ? (sale ? "Not in list" : "New item") : ""} /></label>
+        <label className="wide">In Stock<input disabled value={found ? `${fmt(available)} ${found.unit_name}` : item.name ? (sale ? "Not in list" : "New item") : ""} /></label>
         {low && <p className="warn wide">Low stock alert</p>}
         <button type="button" className="primary wide" onClick={addLine}>Add to Cart</button>
       </aside>

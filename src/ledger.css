@@ -8,3 +8,5 @@
   .voucher { position: static !important; background: none !important; display: block !important; }
   .sheet { max-height: none; width: 100%; } .scroll { overflow: visible; border: 0; } table { white-space: normal; font-size: 11px; }
 }
+.ref { display: grid; text-align: left; text-transform: capitalize; line-height: 1.25; }
+tr.closing td { font-weight: 700; background: #eef4ff; border-top: 2px solid #94a3b8; }

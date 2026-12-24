@@ -6,7 +6,7 @@ import { drcr, fmtDate, money } from "./format";
 import "./ledger.css";
 
 export type PartyRef = { id: string; name: string; phone: string | null };
-type Row = { posting_date: string; transaction_id: string | null; ref: string | null; kind: string; remarks: string | null; paid_refs: string | null; debit: number; credit: number; balance: number };
+type Row = { posting_date: string; transaction_id: string | null; ref: string | null; kind: string; remarks: string | null; debit: number; credit: number; balance: number };
 type Voucher = { company: string; ref: string; kind: string; status: string; document_date: string; posting_date: string; entered_at: string; party: string | null; phone: string | null; notes: string | null; bill_discount: number; items: { name: string; qty: number; price: number; discount: number }[]; journal: { ref: string; account: string; debit: number; credit: number }[] };
 const today = () => new Date().toISOString().slice(0, 10);
 const label = (k: string) => k.replace(/_/g, " ");
@@ -100,9 +100,8 @@ export default function Ledger({ companyId, initial }: { companyId: string; init
                     <tr key={r.transaction_id ?? i}>
                       <td>{fmtDate(r.posting_date)}</td>
                       <td>{r.transaction_id ? (
-                        <><button className="link" onClick={() => open(r.transaction_id!, false)}>{label(r.kind)} {r.ref}</button>
-                          <button className="mini noprint" aria-label={`Print ${r.ref}`} onClick={() => open(r.transaction_id!, true)}>🖨</button>
-                          {r.paid_refs && <small>Paid: {r.paid_refs}</small>}</>
+                        <><button className="link" onClick={() => open(r.transaction_id!, false)}><span className="ref"><span>{label(r.kind)}</span><small>{r.ref}</small></span></button>
+                          <button className="mini noprint" aria-label={`Print ${r.ref}`} onClick={() => open(r.transaction_id!, true)}>🖨</button></>
                       ) : "Balance brought forward"}</td>
                       <td className="wrap-text">{r.remarks}</td>
                       <td className="num">{Number(r.debit) ? money(r.debit) : "—"}</td>
@@ -110,6 +109,7 @@ export default function Ledger({ companyId, initial }: { companyId: string; init
                       <td className="num">{drcr(r.balance)}</td>
                     </tr>
                   ))}
+                  <tr className="closing"><td>{fmtDate(to)}</td><td>Closing Balance</td><td></td><td className="num">{money(debit)}</td><td className="num">{money(credit)}</td><td className="num">{drcr(opening + debit - credit)}</td></tr>
                 </tbody>
               </table>
             </div>
