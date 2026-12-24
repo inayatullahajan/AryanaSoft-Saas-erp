@@ -4,6 +4,9 @@ import { supabase } from "./supabase";
 import Parties, { AreaList } from "./Parties";
 import Products from "./Products";
 import Bill from "./Bill";
+import Ledger, { type PartyRef } from "./Ledger";
+import Settings_ from "./Settings";
+import { setDateFormat } from "./format";
 import { consoles, globalItems, type ConsoleName, type Item } from "./modules";
 
 const mouse = (fn: () => void) => (e: React.PointerEvent) => { if (e.pointerType === "mouse") fn(); };
@@ -29,10 +32,14 @@ export default function Shell({ company, companyId }: { company: string; company
     const t = setInterval(check, 60000);
     return () => clearInterval(t);
   }, [companyId, page]);
+  const [soa, setSoa] = useState<PartyRef | null>(null);
+  useEffect(() => {
+    void supabase.from("companies").select("date_format").eq("id", companyId).single().then(({ data }) => { if (data) setDateFormat(data.date_format); });
+  }, [companyId]);
   const close = () => { setSide(false); setMenu(false); };
 
   const button = ([name, Icon]: Item, after: () => void) => (
-    <button key={name} title={name} className={name === page ? "on" : ""} onClick={() => { setStockFilter("all"); setPage(name); after(); }}>
+    <button key={name} title={name} className={name === page ? "on" : ""} onClick={() => { setStockFilter("all"); setSoa(null); setPage(name); after(); }}>
       <Icon size={18} /><span>{name}</span>
     </button>
   );
@@ -85,13 +92,17 @@ export default function Shell({ company, companyId }: { company: string; company
               <p>Live figures will appear here when the reports are connected.</p>
             </>
           ) : page === "Customers" || page === "Suppliers" ? (
-            <Parties key={page} companyId={companyId} role={page === "Customers" ? "customer" : "supplier"} />
+            <Parties key={page} companyId={companyId} role={page === "Customers" ? "customer" : "supplier"} onOpenLedger={(p) => { setSoa(p); setPage("SOA"); }} />
           ) : page === "Inventory" ? (
             <Products key={stockFilter} companyId={companyId} initialStatus={stockFilter} />
           ) : page === "Purchase Bill" ? (
             <Bill key="purchase" companyId={companyId} kind="purchase" />
           ) : page === "Sale Bill" ? (
             <Bill key="sale" companyId={companyId} kind="sale" />
+          ) : page === "SOA" ? (
+            <Ledger key={soa?.id ?? "soa"} companyId={companyId} initial={soa} />
+          ) : page === "Settings" ? (
+            <Settings_ companyId={companyId} />
           ) : page === "Area List" ? (
             <AreaList companyId={companyId} />
           ) : (

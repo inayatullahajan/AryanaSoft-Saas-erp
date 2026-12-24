@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { BusyButton, toast, notify } from "./ui";
+import { fmtDate } from "./format";
+import type { PartyRef } from "./Ledger";
 import "./parties.css";
 
 type Party = { id: string; name: string; phone: string; email: string | null; address: string | null; area_id: string | null; area_name: string | null; is_customer: boolean; is_supplier: boolean; is_active: boolean; credit_limit: number; balance: number; last_activity: string | null; total: number };
@@ -8,7 +10,7 @@ type Area = { id: string; name: string };
 const SIZE = 25;
 const money = (n: number) => (n === 0 ? "0" : `${Math.abs(n).toLocaleString()} ${n > 0 ? "Dr" : "Cr"}`);
 
-export default function Parties({ companyId, role }: { companyId: string; role: "customer" | "supplier" }) {
+export default function Parties({ companyId, role, onOpenLedger }: { companyId: string; role: "customer" | "supplier"; onOpenLedger: (p: PartyRef) => void }) {
   const [rows, setRows] = useState<Party[]>([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
@@ -45,9 +47,9 @@ export default function Parties({ companyId, role }: { companyId: string; role: 
           <tbody>
             {rows.map((p) => (
               <tr key={p.id} className={p.is_active ? "" : "off"}>
-                <td><button className="link" onClick={() => setMsg(`${p.name}: the ledger (SOA) screen is not built yet.`)}>{p.name}</button><small>{p.phone}</small></td>
+                <td><button className="link" onClick={() => onOpenLedger({ id: p.id, name: p.name, phone: p.phone })}>{p.name}</button><small>{p.phone}</small></td>
                 <td>{p.area_name ?? "—"}</td>
-                <td>{p.last_activity ?? "—"}</td>
+                <td>{fmtDate(p.last_activity)}</td>
                 <td>{money(Number(p.balance))}</td>
                 <td>{Number(p.credit_limit) ? Number(p.credit_limit).toLocaleString() : "—"}</td>
                 <td>{p.is_customer && p.is_supplier ? "Both" : p.is_customer ? "Customer" : "Supplier"}</td>

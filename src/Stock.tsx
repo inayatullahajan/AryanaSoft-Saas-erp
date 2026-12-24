@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { BusyButton, notify } from "./ui";
+import { fmtDate } from "./format";
 
 const today = () => new Date().toISOString().slice(0, 10);
 type Row = { posting_date: string; document: string; kind: string; warehouse: string; party: string | null; qty_in: number; qty_out: number; unit_cost: number | null; balance: number };
 const HEAD = ["Date", "Document No.", "Transaction Type", "Warehouse", "Party", "Qty In", "Qty Out", "Unit Cost", "Running Balance"];
-const cells = (r: Row) => [r.posting_date, r.document, r.kind.replace(/_/g, " "), r.warehouse, r.party ?? "", r.qty_in, r.qty_out, r.unit_cost ?? "", r.balance];
+const cells = (r: Row) => [fmtDate(r.posting_date), r.document, r.kind.replace(/_/g, " "), r.warehouse, r.party ?? "", r.qty_in, r.qty_out, r.unit_cost ?? "", r.balance];
 
 export function ProductLedger({ companyId, product, onBack }: { companyId: string; product: { id: string; name: string }; onBack: () => void }) {
   const [from, setFrom] = useState(`${today().slice(0, 4)}-01-01`);

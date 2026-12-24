@@ -1,0 +1,10 @@
+.statement .search { flex: 1 1 260px; max-width: 340px; }
+.totals { margin-bottom: 12px; } .num { text-align: right; } .wrap-text { white-space: normal; min-width: 180px; }
+.mini { min-height: 24px; padding: 0 6px; }
+.sheet { width: min(720px,100%); max-height: 92vh; overflow: auto; background: #fff; border-radius: 12px; padding: 20px; }
+@media print {
+  .noprint, .modal .bar { display: none !important; }
+  body:has(.voucher) .statement { display: none; }
+  .voucher { position: static !important; background: none !important; display: block !important; }
+  .sheet { max-height: none; width: 100%; } .scroll { overflow: visible; border: 0; } table { white-space: normal; font-size: 11px; }
+}
