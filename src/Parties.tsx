@@ -89,6 +89,21 @@ function Form({ companyId, party, onClose, onSaved }: { companyId: string; party
   const [area, setArea] = useState(party.area_id ?? "");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [id, setId] = useState(party.id);
+  const today = new Date().toISOString().slice(0, 10);
+  const [opening, setOpening] = useState({ amount: "", side: party.is_customer === false ? "credit" : "debit", date: today });
+  const [locked, setLocked] = useState(false);
+  const [ready, setReady] = useState(!party.id);
+  useEffect(() => {
+    if (!party.id) return;
+    void supabase.rpc("get_party_opening", { p_party: party.id }).then(({ data, error }) => {
+      const o = (data as { amount: number; side: string; entry_date: string | null; locked: boolean }[] | null)?.[0];
+      if (error || !o) return setMsg(error?.message ?? "Could not load the opening balance.");
+      setOpening((c) => ({ amount: Number(o.amount) ? String(Number(o.amount)) : "", side: Number(o.amount) ? o.side : c.side, date: o.entry_date ?? today }));
+      setLocked(o.locked);
+      setReady(true);
+    });
+  }, [party.id]);
   const start = party.is_customer && party.is_supplier ? "both" : party.is_supplier ? "supplier" : "customer";
 
   const save = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -103,11 +118,19 @@ function Form({ companyId, party, onClose, onSaved }: { companyId: string; party
     };
     if (!values.name || !values.phone) return setMsg("Name and phone are required.");
     setBusy(true);
-    const { error } = party.id
-      ? await supabase.from("parties").update(values).eq("id", party.id).select("id").single()
-      : await supabase.from("parties").insert({ ...values, company_id: companyId });
+    const { data, error } = id
+      ? await supabase.from("parties").update(values).eq("id", id).select("id").single()
+      : await supabase.from("parties").insert({ ...values, company_id: companyId }).select("id").single();
+    if (error) { setBusy(false); return setMsg(error.message); }
+    const saved = (data as { id: string }).id;
+    setId(saved); // a retry must update this party, not add it twice
+    const amount = Number(opening.amount || 0);
+    if (!locked && (amount > 0 || party.id)) {
+      const res = await supabase.rpc("set_party_opening", { p_party: saved, p_amount: amount, p_side: opening.side, p_date: opening.date });
+      if (res.error) { setBusy(false); return setMsg(`Party saved, but the opening balance was not: ${res.error.message}`); }
+    }
     setBusy(false);
-    if (error) setMsg(error.message); else onSaved();
+    onSaved();
   };
 
   return (
@@ -127,8 +150,18 @@ function Form({ companyId, party, onClose, onSaved }: { companyId: string; party
         <label>Type<select name="type" defaultValue={start}><option value="customer">Customer</option><option value="supplier">Supplier</option><option value="both">Both</option></select></label>
         <label>Status<select name="status" defaultValue={party.is_active === false ? "inactive" : "active"}><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
         <label>Credit limit<input name="credit_limit" type="number" min="0" step="any" defaultValue={party.credit_limit || ""} /></label>
+        <fieldset disabled={locked || !ready}>
+          <legend>Opening balance</legend>
+          <input aria-label="Opening amount" type="number" min="0" step="0.01" placeholder="Amount" value={opening.amount} onChange={(e) => setOpening({ ...opening, amount: e.target.value })} />
+          <select aria-label="Debit or credit" value={opening.side} onChange={(e) => setOpening({ ...opening, side: e.target.value })}>
+            <option value="debit">Debit (they owe us)</option>
+            <option value="credit">Credit (we owe them)</option>
+          </select>
+          <input aria-label="Opening date" type="date" required value={opening.date} onChange={(e) => setOpening({ ...opening, date: e.target.value })} />
+          {locked && <small>Locked: this party has transactions.</small>}
+        </fieldset>
         {msg && <p role="alert">{msg}</p>}
-        <div className="bar"><button className="primary" disabled={busy}>Save</button><button type="button" onClick={onClose}>Cancel</button></div>
+        <div className="bar"><button className="primary" disabled={busy || !ready}>Save</button><button type="button" onClick={id && !party.id ? onSaved : onClose}>Cancel</button></div>
       </form>
     </div>
   );
