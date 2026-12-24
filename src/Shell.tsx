@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Bell, ChevronDown, LogOut, Settings } from "lucide-react";
 import { supabase } from "./supabase";
 import Parties, { AreaList } from "./Parties";
+import Products from "./Products";
 import { consoles, globalItems, type ConsoleName, type Item } from "./modules";
 
 const mouse = (fn: () => void) => (e: React.PointerEvent) => { if (e.pointerType === "mouse") fn(); };
@@ -18,10 +19,19 @@ export default function Shell({ company, companyId }: { company: string; company
   const [page, setPage] = useState("Dashboard");
   const [side, setSide] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [low, setLow] = useState(0);
+  const [stockFilter, setStockFilter] = useState("all");
+  useEffect(() => {
+    const check = () => supabase.rpc("list_products", { p_company: companyId, p_status: "low", p_limit: 1 })
+      .then(({ data, error }) => { if (!error) setLow((data as { total: number }[])[0]?.total ?? 0); });
+    void check();
+    const t = setInterval(check, 60000);
+    return () => clearInterval(t);
+  }, [companyId, page]);
   const close = () => { setSide(false); setMenu(false); };
 
   const button = ([name, Icon]: Item, after: () => void) => (
-    <button key={name} title={name} className={name === page ? "on" : ""} onClick={() => { setPage(name); after(); }}>
+    <button key={name} title={name} className={name === page ? "on" : ""} onClick={() => { setStockFilter("all"); setPage(name); after(); }}>
       <Icon size={18} /><span>{name}</span>
     </button>
   );
@@ -39,7 +49,9 @@ export default function Shell({ company, companyId }: { company: string; company
           <Clock />
           <strong>{con} Console</strong>
           <div className="right" onPointerLeave={mouse(() => setMenu(false))}>
-            <button aria-label="Notifications"><Bell size={18} /></button>
+            <button className="bell" aria-label={`Notifications: ${low} low stock products`} title={`${low} low stock products`} onClick={() => { setStockFilter("low"); setCon("Customer"); setPage("Inventory"); close(); }}>
+              <Bell size={18} />{low > 0 && <span className="badge">{low}</span>}
+            </button>
             <button aria-label="Global menu" aria-expanded={menu} onPointerEnter={mouse(() => setMenu(true))} onClick={(e) => { setSide(false); setMenu((e.nativeEvent as PointerEvent).pointerType === "mouse" || !menu); }}>
               <ChevronDown size={18} />
             </button>
@@ -67,6 +79,8 @@ export default function Shell({ company, companyId }: { company: string; company
             </>
           ) : page === "Customers" || page === "Suppliers" ? (
             <Parties key={page} companyId={companyId} role={page === "Customers" ? "customer" : "supplier"} />
+          ) : page === "Inventory" ? (
+            <Products key={stockFilter} companyId={companyId} initialStatus={stockFilter} />
           ) : page === "Area List" ? (
             <AreaList companyId={companyId} />
           ) : (
