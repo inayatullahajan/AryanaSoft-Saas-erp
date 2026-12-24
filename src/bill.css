@@ -1,0 +1,25 @@
+main:has(.bill) { max-width: none; padding: 10px; }
+.bill { display: grid; gap: 10px; grid-template-columns: minmax(260px,1fr) 3fr; grid-template-rows: auto minmax(110px,1fr) auto; height: calc(100vh - 112px); min-height: 520px; }
+.bill .card { padding: 12px; } .bill label { display: grid; gap: 3px; font-size: 12px; font-weight: 500; align-content: start; }
+.bill input:not([type=checkbox]), .bill select { height: 32px; padding: 0 8px; }
+.items { grid-row: 1 / -1; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
+.items h2, .items .wide { grid-column: 1 / -1; margin: 0; }
+.party { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
+.cart { overflow: auto; } .cart th { position: sticky; top: 0; } .cart th, .cart td { padding: 6px 10px; } .cart td button { min-height: 24px; }
+.pay { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px 24px; align-content: start; }
+.pay > div { display: grid; gap: 6px; align-content: start; }
+.pay .line { display: flex; justify-content: space-between; margin: 0; }
+.pay .total { font-size: 18px; font-weight: 700; } .pay .owe { color: #c2410c; }
+.pay .save { grid-column: 1 / -1; justify-items: center; } .pay .save .primary { width: 75%; }
+.textlink { min-height: 0; justify-self: start; padding: 0; color: #2563eb; text-decoration: underline; }
+.joined { display: flex; } .joined input { border-radius: 10px 0 0 10px !important; min-width: 0; }
+.joined button { min-height: 32px; border: 1px solid #cbd5e1; border-left: 0; border-radius: 0; }
+.joined button:last-child { border-radius: 0 10px 10px 0; } .joined button.on { background: #2563eb; color: #fff; }
+.combo { position: relative; }
+.drop { position: absolute; z-index: 25; top: 100%; left: 0; right: 0; min-width: 240px; max-height: 320px; overflow: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 12px 28px #0003; }
+.drop div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; cursor: pointer; font-size: 13px; }
+.drop div:hover, .drop div[aria-selected=true] { background: #eef4ff; } .drop small { color: #64748b; white-space: nowrap; }
+@media (max-width: 900px) {
+  .bill { grid-template-columns: minmax(0,1fr); grid-template-rows: none; height: auto; }
+  .items { grid-row: auto; } .party { grid-template-columns: 1fr 1fr; } .pay { grid-template-columns: 1fr; } .pay .save .primary { width: 100%; }
+}
