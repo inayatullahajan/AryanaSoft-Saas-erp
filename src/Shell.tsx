@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell, ChevronDown, LogOut, Settings } from "lucide-react";
+import { Bell, ChevronDown, LogOut, Settings, Users, Truck, Package, MapPin } from "lucide-react";
 import { supabase } from "./supabase";
 import Parties, { AreaList } from "./Parties";
 import Products from "./Products";
@@ -70,6 +70,12 @@ export default function Shell({ company, companyId }: { company: string; company
         <main>
           {page === "Dashboard" ? (
             <>
+              <h1>Dashboard</h1>
+              <div className="quick">
+                {([["Customers", Users], ["Suppliers", Truck], ["Inventory", Package], ["Area List", MapPin]] as Item[]).map(([name, Icon]) => (
+                  <button key={name} onClick={() => { setStockFilter("all"); setCon(name === "Suppliers" ? "Supplier" : "Customer"); setPage(name); }}><Icon size={18} />{name}</button>
+                ))}
+              </div>
               <div className="grid">
                 {[con === "Customer" ? "Sales" : "Purchases", con === "Customer" ? "Receivable" : "Payable", "Expenses", "Cash in hand", "Bank"].map((t) => (
                   <div className="card" key={t}>{t}<strong className="big">—</strong></div>
