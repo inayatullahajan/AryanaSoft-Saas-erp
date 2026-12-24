@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bell, ChevronDown, LogOut, Settings } from "lucide-react";
 import { supabase } from "./supabase";
+import Parties, { AreaList } from "./Parties";
 import { consoles, globalItems, type ConsoleName, type Item } from "./modules";
 
 const mouse = (fn: () => void) => (e: React.PointerEvent) => { if (e.pointerType === "mouse") fn(); };
@@ -12,7 +13,7 @@ function Clock() {
   return <div>{iso.slice(0, 10)}<br />{iso.slice(11, 19)} UTC</div>;
 }
 
-export default function Shell({ company }: { company: string }) {
+export default function Shell({ company, companyId }: { company: string; companyId: string }) {
   const [con, setCon] = useState<ConsoleName>("Customer");
   const [page, setPage] = useState("Dashboard");
   const [side, setSide] = useState(false);
@@ -64,6 +65,10 @@ export default function Shell({ company }: { company: string }) {
               </div>
               <p>Live figures will appear here when the reports are connected.</p>
             </>
+          ) : page === "Customers" || page === "Suppliers" ? (
+            <Parties key={page} companyId={companyId} role={page === "Customers" ? "customer" : "supplier"} />
+          ) : page === "Area List" ? (
+            <AreaList companyId={companyId} />
           ) : (
             <div className="card"><h2>{page}</h2><p>This screen is not built yet.</p></div>
           )}

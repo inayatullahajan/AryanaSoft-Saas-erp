@@ -1,0 +1,158 @@
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "./supabase";
+import "./parties.css";
+
+type Party = { id: string; name: string; phone: string; email: string | null; address: string | null; area_id: string | null; area_name: string | null; is_customer: boolean; is_supplier: boolean; is_active: boolean; credit_limit: number; balance: number; last_activity: string | null; total: number };
+type Area = { id: string; name: string };
+const SIZE = 25;
+const money = (n: number) => (n === 0 ? "0" : `${Math.abs(n).toLocaleString()} ${n > 0 ? "Dr" : "Cr"}`);
+
+export default function Parties({ companyId, role }: { companyId: string; role: "customer" | "supplier" }) {
+  const [rows, setRows] = useState<Party[]>([]);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const [page, setPage] = useState(0);
+  const [msg, setMsg] = useState("");
+  const [edit, setEdit] = useState<Partial<Party> | null>(null);
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.rpc("list_parties", { p_company: companyId, p_role: role, p_search: search.trim(), p_status: status, p_limit: SIZE, p_offset: page * SIZE });
+    if (error) setMsg(error.message); else setRows(data as Party[]);
+  }, [companyId, role, search, status, page]);
+  useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
+
+  const remove = async (p: Party) => {
+    if (!window.confirm(`Delete ${p.name}?`)) return;
+    const { error } = await supabase.rpc("delete_party", { p_party: p.id });
+    setMsg(error ? error.message : "");
+    if (!error) void load();
+  };
+  const total = rows[0]?.total ?? 0;
+
+  return (
+    <div className="card">
+      <div className="bar">
+        <input aria-label="Search" placeholder="Search name or phone" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} />
+        {["all", "active", "inactive"].map((s) => (
+          <button key={s} className={s === status ? "chip on" : "chip"} onClick={() => { setStatus(s); setPage(0); }}>{s}</button>
+        ))}
+        <button className="primary" onClick={() => setEdit({ is_customer: role === "customer", is_supplier: role === "supplier", is_active: true })}>+ Add {role}</button>
+      </div>
+      {msg && <p role="alert">{msg}</p>}
+      <div className="scroll">
+        <table>
+          <thead><tr><th>Name</th><th>Area</th><th>Last activity</th><th>Balance</th><th>Credit limit</th><th>Type</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {rows.map((p) => (
+              <tr key={p.id} className={p.is_active ? "" : "off"}>
+                <td><button className="link" onClick={() => setMsg(`${p.name}: the ledger (SOA) screen is not built yet.`)}>{p.name}</button><small>{p.phone}</small></td>
+                <td>{p.area_name ?? "—"}</td>
+                <td>{p.last_activity ?? "—"}</td>
+                <td>{money(Number(p.balance))}</td>
+                <td>{Number(p.credit_limit) ? Number(p.credit_limit).toLocaleString() : "—"}</td>
+                <td>{p.is_customer && p.is_supplier ? "Both" : p.is_customer ? "Customer" : "Supplier"}</td>
+                <td>{p.is_active ? "Active" : "Inactive"}</td>
+                <td>
+                  <details><summary aria-label="Actions">⋮</summary>
+                    <button onClick={() => setEdit(p)}>Edit</button>
+                    <button onClick={() => remove(p)}>Delete</button>
+                  </details>
+                </td>
+              </tr>
+            ))}
+            {!rows.length && <tr><td colSpan={8}>No records found.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <div className="bar">
+        <span>{total} records</span>
+        <button disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
+        <button disabled={(page + 1) * SIZE >= total} onClick={() => setPage(page + 1)}>Next</button>
+      </div>
+      {edit && <Form companyId={companyId} party={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); setMsg(""); void load(); }} />}
+    </div>
+  );
+}
+
+function useAreas(companyId: string) {
+  const [areas, setAreas] = useState<Area[]>([]);
+  const load = useCallback(async () => {
+    const { data } = await supabase.from("areas").select("id,name").eq("company_id", companyId).eq("is_active", true).order("name");
+    setAreas(data ?? []);
+  }, [companyId]);
+  useEffect(() => { void load(); }, [load]);
+  return { areas, load };
+}
+
+function Form({ companyId, party, onClose, onSaved }: { companyId: string; party: Partial<Party>; onClose: () => void; onSaved: () => void }) {
+  const { areas } = useAreas(companyId);
+  const [area, setArea] = useState(party.area_id ?? "");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const start = party.is_customer && party.is_supplier ? "both" : party.is_supplier ? "supplier" : "customer";
+
+  const save = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const text = (k: string) => String(f.get(k) ?? "").trim();
+    const type = text("type");
+    const values = {
+      name: text("name"), phone: text("phone"), email: text("email") || null, address: text("address") || null,
+      area_id: area || null, credit_limit: Number(text("credit_limit") || 0),
+      is_customer: type !== "supplier", is_supplier: type !== "customer", is_active: text("status") === "active",
+    };
+    if (!values.name || !values.phone) return setMsg("Name and phone are required.");
+    setBusy(true);
+    const { error } = party.id
+      ? await supabase.from("parties").update(values).eq("id", party.id).select("id").single()
+      : await supabase.from("parties").insert({ ...values, company_id: companyId });
+    setBusy(false);
+    if (error) setMsg(error.message); else onSaved();
+  };
+
+  return (
+    <div className="modal" role="dialog" aria-modal="true">
+      <form onSubmit={save}>
+        <h2>{party.id ? "Edit" : "New"} party</h2>
+        <label>Name *<input name="name" required defaultValue={party.name ?? ""} /></label>
+        <label>Phone *<input name="phone" type="tel" required defaultValue={party.phone ?? ""} /></label>
+        <label>Email<input name="email" type="email" defaultValue={party.email ?? ""} /></label>
+        <label>Area
+          <select value={area} onChange={(e) => setArea(e.target.value)}>
+            <option value="">No area</option>
+            {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+        </label>
+        <label>Address<input name="address" defaultValue={party.address ?? ""} /></label>
+        <label>Type<select name="type" defaultValue={start}><option value="customer">Customer</option><option value="supplier">Supplier</option><option value="both">Both</option></select></label>
+        <label>Status<select name="status" defaultValue={party.is_active === false ? "inactive" : "active"}><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+        <label>Credit limit<input name="credit_limit" type="number" min="0" step="any" defaultValue={party.credit_limit || ""} /></label>
+        {msg && <p role="alert">{msg}</p>}
+        <div className="bar"><button className="primary" disabled={busy}>Save</button><button type="button" onClick={onClose}>Cancel</button></div>
+      </form>
+    </div>
+  );
+}
+
+export function AreaList({ companyId }: { companyId: string }) {
+  const { areas, load } = useAreas(companyId);
+  const [name, setName] = useState("");
+  const [msg, setMsg] = useState("");
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    const { error } = await supabase.from("areas").insert({ company_id: companyId, name: name.trim() });
+    setMsg(error ? error.message : "");
+    if (!error) { setName(""); void load(); }
+  };
+  return (
+    <div className="card">
+      <form className="bar" onSubmit={add}>
+        <input aria-label="Area or city name" placeholder="Area / city name" value={name} onChange={(e) => setName(e.target.value)} />
+        <button className="primary">+ Add area</button>
+      </form>
+      {msg && <p role="alert">{msg}</p>}
+      <ul>{areas.map((a) => <li key={a.id}>{a.name}</li>)}</ul>
+    </div>
+  );
+}

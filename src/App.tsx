@@ -5,7 +5,7 @@ import Shell from "./Shell";
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
-  const [company, setCompany] = useState<string | null | undefined>(undefined);
+  const [company, setCompany] = useState<{ id: string; name: string } | null | undefined>(undefined);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -18,10 +18,10 @@ export default function App() {
   const loadCompany = async () => {
     setError("");
     const { data, error } = await supabase.from("company_members")
-      .select("companies(name)").eq("user_id", userId!).eq("is_active", true).limit(1);
+      .select("company_id, companies(name)").eq("user_id", userId!).eq("is_active", true).limit(1);
     if (error) return setError(error.message);
-    const row = data[0] as unknown as { companies: { name: string } } | undefined;
-    setCompany(row?.companies.name ?? null);
+    const row = data[0] as unknown as { company_id: string; companies: { name: string } } | undefined;
+    setCompany(row ? { id: row.company_id, name: row.companies.name } : null);
   };
   useEffect(() => { setCompany(undefined); if (userId) void loadCompany(); }, [userId]);
 
@@ -30,7 +30,7 @@ export default function App() {
   if (error) return <div className="center"><p role="alert">{error}</p><button onClick={loadCompany}>Try again</button></div>;
   if (company === undefined) return <p className="center">Loading…</p>;
   if (company === null) return <NewCompany onDone={loadCompany} />;
-  return <Shell company={company} />;
+  return <Shell company={company.name} companyId={company.id} />;
 }
 
 function Login() {
