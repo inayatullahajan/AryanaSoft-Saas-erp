@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import Shell from "./Shell";
+import { BusyButton } from "./ui";
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -54,7 +55,7 @@ function Login() {
       <h1>AryanaSoft</h1>
       <label>Email<input name="email" type="email" required autoComplete="email" /></label>
       <label>Password<input name="password" type="password" required minLength={8} autoComplete={signup ? "new-password" : "current-password"} /></label>
-      <button className="primary" disabled={busy}>{signup ? "Create account" : "Sign in"}</button>
+      <BusyButton className="primary" busy={busy} busyText="Please wait…">{signup ? "Create account" : "Sign in"}</BusyButton>
       {msg && <p role="alert">{msg}</p>}
       <button type="button" onClick={() => { setSignup(!signup); setMsg(""); }}>{signup ? "I already have an account" : "Create a new account"}</button>
     </form>
@@ -76,7 +77,7 @@ function NewCompany({ onDone }: { onDone: () => void }) {
     <form className="auth" onSubmit={submit}>
       <h1>Set up your company</h1>
       <label>Company name<input name="name" required /></label>
-      <button className="primary" disabled={busy}>Create company</button>
+      <BusyButton className="primary" busy={busy}>Create company</BusyButton>
       {msg && <p role="alert">{msg}</p>}
       <button type="button" onClick={() => supabase.auth.signOut()}>Sign out</button>
     </form>
