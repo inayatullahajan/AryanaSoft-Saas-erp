@@ -88,3 +88,4 @@ main { margin: 0; max-width: none; padding: 16px 24px; }
 .tabbed .scroll { background: var(--card); max-height: calc(100vh - 300px); overflow: auto; }
 .tabbed .scroll th { position: sticky; top: 0; }
 @media (max-width: 600px) { main { padding: 12px; } }
+.modal .wide { grid-column: 1 / -1; min-height: 0; margin: 0; }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { BusyButton, toast, notify } from "./ui";
 import { OpeningStock, ProductLedger } from "./Stock";
+import Units from "./Units";
 import "./parties.css";
 
 type Product = { id: string; code: string; name: string; sku: string | null; barcode: string | null; category_id: string | null; category_name: string | null; base_unit_id: string; unit_name: string; purchase_price: number; sale_price: number; reorder_level: number; is_active: boolean; track_serial: boolean; track_expiry: boolean; stock: number; total: number };
@@ -17,6 +18,7 @@ export default function Products({ companyId, initialStatus }: { companyId: stri
   const [edit, setEdit] = useState<Partial<Product> | null>(null);
 
   const [ledger, setLedger] = useState<Product | null>(null);
+  const [units, setUnits] = useState<Product | null>(null);
   const [stocking, setStocking] = useState<Product | null>(null);
 
   const load = useCallback(async () => {
@@ -57,7 +59,7 @@ export default function Products({ companyId, initialStatus }: { companyId: stri
                 <td>{Number(p.purchase_price).toLocaleString()}</td>
                 <td>{Number(p.sale_price).toLocaleString()}</td>
                 <td>{p.is_active ? "Active" : "Inactive"}</td>
-                <td><details><summary aria-label="Actions">⋮</summary><button onClick={() => setEdit(p)}>Edit</button><button onClick={() => setStocking(p)}>Opening Stock</button><button onClick={() => remove(p)}>Delete</button></details></td>
+                <td><details><summary aria-label="Actions">⋮</summary><button onClick={() => setEdit(p)}>Edit</button><button onClick={() => setUnits(p)}>Units</button><button onClick={() => setStocking(p)}>Opening Stock</button><button onClick={() => remove(p)}>Delete</button></details></td>
               </tr>
             ))}
             {!rows.length && <tr><td colSpan={8}>No records found.</td></tr>}
@@ -69,6 +71,7 @@ export default function Products({ companyId, initialStatus }: { companyId: stri
         <button disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
         <button disabled={(page + 1) * SIZE >= total} onClick={() => setPage(page + 1)}>Next</button>
       </div>
+      {units && <Units companyId={companyId} product={units} onClose={() => setUnits(null)} />}
       {stocking && <OpeningStock companyId={companyId} product={stocking} onClose={() => setStocking(null)} onSaved={() => { setStocking(null); toast("Opening stock saved"); void load(); }} />}
       {edit && <Form companyId={companyId} product={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); setMsg(""); toast("Saved"); void load(); }} />}
     </div>

@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Combo } from "./Combo";
 import { fmtDate } from "./format";
+import { loadUnits, type ItemUnit } from "./Units";
 import "./bill.css";
 import { supabase } from "./supabase";
 import { BusyButton, toast, notify } from "./ui";
 
 type Supplier = { id: string; name: string; phone: string | null; address: string | null; balance: number };
 type Item = { id: string; name: string; purchase_price: number; sale_price: number; stock: number; reorder_level: number; track_expiry: boolean; unit_name: string };
-type Line = { product_id: string | null; name: string; quantity: number; price: number; sale_price: number; discount: number; lot_no: string | null; expiry_date: string | null };
+type Line = { product_id: string | null; name: string; quantity: number; price: number; sale_price: number; discount: number; lot_no: string | null; expiry_date: string | null; unit_id: string | null; unit: string; factor: number };
 type Pay = { account_id: string; amount: string };
 const today = () => new Date().toISOString().slice(0, 10);
 const blank = { name: "", price: "", sale: "", qty: "", discount: "", lot: "", expiry: "" };
@@ -103,13 +104,34 @@ export default function Bill({ companyId, kind }: { companyId: string; kind: "sa
     return () => { live = false; };
   }, [found?.id, head.warehouse, head.postDate, saved]);
 
+  const [units, setUnits] = useState<ItemUnit[]>([]);
+  const [unitId, setUnitId] = useState("");
+  useEffect(() => {
+    setUnits([]); setUnitId("");
+    if (!found) return;
+    let live = true;
+    void loadUnits(found.id).then((u) => { if (live) setUnits(u); });
+    return () => { live = false; };
+  }, [found?.id]);
+  const unit = units.find((u) => u.unit_id === unitId) ?? units.find((u) => u.is_base);
+  const factor = Number(unit?.factor ?? 1);
+  const chooseUnit = (id: string) => {
+    const u = units.find((x) => x.unit_id === id);
+    if (!u || !found) return;
+    setUnitId(id);
+    const f = Number(u.factor);
+    const selling = u.is_base ? Number(found.sale_price) : Number(u.sale_price ?? Number(found.sale_price) * f);
+    const price = sale ? selling : Number(found.purchase_price) * f;
+    setItem((i) => ({ ...i, price: String(price || ""), sale: String(selling || "") }));
+  };
+
   const addLine = () => {
     if (!sale && found?.track_expiry && !item.expiry) return setMsg("Enter the Expiry Date for this item.");
     const quantity = Number(item.qty), price = Number(item.price), discount = Number(item.discount || 0);
     if (sale && !found) return setMsg("Select an item from the list.");
-    if (sale && found && lines.filter((l) => l.product_id === found.id).reduce((n, l) => n + l.quantity, quantity) > available) return setMsg(`Only ${fmt(available)} in this warehouse on the posting date.`);
+    if (sale && found && lines.filter((l) => l.product_id === found.id).reduce((n, l) => n + l.quantity * l.factor, quantity * factor) > available) return setMsg(`Only ${fmt(available)} in this warehouse on the posting date.`);
     if (!item.name.trim() || !(quantity > 0) || !(price > 0) || discount < 0 || discount > quantity * price) return setMsg("Enter item name, quantity, price and a valid discount.");
-    setLines([...lines, { product_id: found?.id ?? null, name: found?.name ?? item.name.trim(), quantity, price, sale_price: Number(item.sale || 0), discount, lot_no: item.lot.trim() || null, expiry_date: item.expiry || null }]);
+    setLines([...lines, { product_id: found?.id ?? null, name: found?.name ?? item.name.trim(), quantity, price, sale_price: Number(item.sale || 0), discount, lot_no: item.lot.trim() || null, expiry_date: item.expiry || null, unit_id: unit?.unit_id ?? null, unit: unit?.units_of_measure.name ?? "", factor }]);
     setItem(blank);
     setMsg("");
     itemRef.current?.focus();
@@ -154,7 +176,7 @@ export default function Bill({ companyId, kind }: { companyId: string; kind: "sa
   const cashInput = <label>Cash Paid<input type="number" min="0" step="any" value={cash} onChange={(e) => setCash(e.target.value)} /></label>;
   const low = found && Number(found.reorder_level) > 0 && Number(found.stock) <= Number(found.reorder_level);
 
-  const pieces = lines.reduce((n, l) => n + l.quantity, 0);
+  const pieces = lines.reduce((n, l) => n + l.quantity * l.factor, 0);
   const itemTypes = new Set(lines.map((l) => l.name.toLowerCase())).size;
   const finalDue = Number(info?.outstanding ?? 0) + due;
 
@@ -165,6 +187,7 @@ export default function Bill({ companyId, kind }: { companyId: string; kind: "sa
         <h2>Add Item</h2>
         <div className="wide"><Combo label="Item Name / SKU / Barcode" inputRef={itemRef} value={item.name} options={items.map((i) => ({ id: i.id, name: i.name, note: `Stock ${fmt(Number(i.stock))} ${i.unit_name}` }))}
           onType={(name) => setItem({ ...blank, name })} onPick={(o) => setItem({ ...blank, name: o.name })} /></div>
+        {units.length > 1 && <label className="wide">Unit<select value={unit?.unit_id ?? ""} onChange={(e) => chooseUnit(e.target.value)}>{units.map((u) => <option key={u.unit_id} value={u.unit_id}>{u.units_of_measure.name}{u.is_base ? "" : ` (${fmt(Number(u.factor))})`}</option>)}</select></label>}
         {num("price", sale ? "Selling Price" : "Purchase Price")}{!sale && num("sale", "Selling Price")}{num("qty", "Quantity")}{num("discount", "Item Discount (Rs)")}
         <label className="wide">In Stock<input disabled value={found ? `${fmt(available)} ${found.unit_name}` : item.name ? (sale ? "Not in list" : "New item") : ""} /></label>
         {low && <p className="warn wide">Low stock alert</p>}
@@ -199,7 +222,7 @@ export default function Bill({ companyId, kind }: { companyId: string; kind: "sa
           <thead><tr><th>#</th><th>Item Name</th><th>Qty</th><th>{sale ? "Selling Price" : "Purchase Price"}</th><th>Discount</th><th>Amount</th><th></th></tr></thead>
           <tbody>
             {lines.map((l, n) => (
-              <tr key={n}><td>{n + 1}</td><td>{l.name}{l.expiry_date && <small>{l.lot_no ?? "Auto lot"} · {fmtDate(l.expiry_date)}</small>}</td><td>{fmt(l.quantity)}</td><td>{fmt(l.price)}</td><td>{fmt(l.discount)}</td><td>{fmt(l.quantity * l.price - l.discount)}</td>
+              <tr key={n}><td>{n + 1}</td><td>{l.name}{l.expiry_date && <small>{l.lot_no ?? "Auto lot"} · {fmtDate(l.expiry_date)}</small>}</td><td>{fmt(l.quantity)} {l.unit}</td><td>{fmt(l.price)}</td><td>{fmt(l.discount)}</td><td>{fmt(l.quantity * l.price - l.discount)}</td>
                 <td><button type="button" aria-label="Remove" onClick={() => setLines(lines.filter((_, i) => i !== n))}>✕</button></td></tr>
             ))}
             {!lines.length && <tr><td colSpan={7}>Cart is empty.</td></tr>}
