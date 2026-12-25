@@ -59,10 +59,13 @@ export default function Warehouses({ companyId, initialTab = "Items", stockFilte
   };
 
   return (
-    <div className="card tabbed">
-      <div className="bar">
-        {["Items", "Warehouses", "Stock Transfer", "Transfer History", "Lots & Expiry", "Stock Audit", "Reports"].map((t) => <button key={t} className={t === tab ? "chip on" : "chip"} onClick={() => setTab(t)}>{t}</button>)}
+    <div className="tabbed">
+      <div className="pagehead">
+        <h1>Inventory</h1>
         {tab === "Warehouses" && <button className="primary" onClick={() => setEdit({ is_active: true, kind: "normal" })}>+ Add Warehouse</button>}
+      </div>
+      <div className="tabs" role="tablist">
+        {["Items", "Warehouses", "Stock Transfer", "Transfer History", "Lots & Expiry", "Stock Audit", "Reports"].map((t) => <button key={t} role="tab" aria-selected={t === tab} onClick={() => setTab(t)}>{t}</button>)}
       </div>
 
       {tab === "Warehouses" && (
