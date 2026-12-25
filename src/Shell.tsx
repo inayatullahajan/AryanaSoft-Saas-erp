@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { CalendarClock, Bell, ChevronDown, LogOut, Settings, Users, Truck, Package, MapPin } from "lucide-react";
 import { supabase } from "./supabase";
 import Parties, { AreaList } from "./Parties";
-import Products from "./Products";
 import Bill from "./Bill";
 import Warehouses from "./Warehouses";
 import Ledger, { type PartyRef } from "./Ledger";
@@ -26,7 +25,7 @@ export default function Shell({ company, companyId }: { company: string; company
   const [menu, setMenu] = useState(false);
   const [low, setLow] = useState(0);
   const [expiring, setExpiring] = useState(0);
-  const [stockTab, setStockTab] = useState("Warehouses");
+  const [stockTab, setStockTab] = useState("Items");
   useEffect(() => {
     void supabase.rpc("lot_stock", { p_company: companyId, p_product: null, p_date: new Date().toISOString().slice(0, 10) })
       .then(({ data }) => setExpiring((data as { days_left: number | null }[] | null)?.filter((l) => l.days_left !== null && l.days_left <= 30).length ?? 0));
@@ -46,7 +45,7 @@ export default function Shell({ company, companyId }: { company: string; company
   const close = () => { setSide(false); setMenu(false); };
 
   const button = ([name, Icon]: Item, after: () => void) => (
-    <button key={name} title={name} className={name === page ? "on" : ""} onClick={() => { setStockFilter("all"); setStockTab("Warehouses"); setSoa(null); setPage(name); after(); }}>
+    <button key={name} title={name} className={name === page ? "on" : ""} onClick={() => { setStockFilter("all"); setStockTab("Items"); setSoa(null); setPage(name); after(); }}>
       <Icon size={18} /><span>{name}</span>
     </button>
   );
@@ -64,10 +63,10 @@ export default function Shell({ company, companyId }: { company: string; company
           <Clock />
           <strong>{con} Console</strong>
           <div className="right" onPointerLeave={mouse(() => setMenu(false))}>
-            <button className="bell" aria-label={`${expiring} expired or expiring lots`} title={`${expiring} expired or expiring lots`} onClick={() => { setStockTab("Lots & Expiry"); setCon("Customer"); setPage("Warehouses"); close(); }}>
+            <button className="bell" aria-label={`${expiring} expired or expiring lots`} title={`${expiring} expired or expiring lots`} onClick={() => { setStockTab("Lots & Expiry"); setCon("Customer"); setPage("Inventory"); close(); }}>
               <CalendarClock size={18} />{expiring > 0 && <span className="badge">{expiring}</span>}
             </button>
-            <button className="bell" aria-label={`Notifications: ${low} low stock products`} title={`${low} low stock products`} onClick={() => { setStockFilter("low"); setCon("Customer"); setPage("Inventory"); close(); }}>
+            <button className="bell" aria-label={`Notifications: ${low} low stock products`} title={`${low} low stock products`} onClick={() => { setStockTab("Items"); setStockFilter("low"); setCon("Customer"); setPage("Inventory"); close(); }}>
               <Bell size={18} />{low > 0 && <span className="badge">{low}</span>}
             </button>
             <button aria-label="Global menu" aria-expanded={menu} onPointerEnter={mouse(() => setMenu(true))} onClick={(e) => { setSide(false); setMenu((e.nativeEvent as PointerEvent).pointerType === "mouse" || !menu); }}>
@@ -104,7 +103,7 @@ export default function Shell({ company, companyId }: { company: string; company
           ) : page === "Customers" || page === "Suppliers" ? (
             <Parties key={page} companyId={companyId} role={page === "Customers" ? "customer" : "supplier"} onOpenLedger={(p) => { setSoa(p); setPage("SOA"); }} />
           ) : page === "Inventory" ? (
-            <Products key={stockFilter} companyId={companyId} initialStatus={stockFilter} />
+            <Warehouses key={stockTab + stockFilter} companyId={companyId} initialTab={stockTab} stockFilter={stockFilter} />
           ) : page === "Purchase Bill" ? (
             <Bill key="purchase" companyId={companyId} kind="purchase" />
           ) : page === "Sale Bill" ? (
@@ -113,8 +112,6 @@ export default function Shell({ company, companyId }: { company: string; company
             <Ledger key={soa?.id ?? "soa"} companyId={companyId} initial={soa} />
           ) : page === "Settings" ? (
             <Settings_ companyId={companyId} />
-          ) : page === "Warehouses" ? (
-            <Warehouses key={stockTab} companyId={companyId} initialTab={stockTab} />
           ) : page === "Area List" ? (
             <AreaList companyId={companyId} />
           ) : (

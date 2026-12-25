@@ -2,8 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { BusyButton, notify, toast } from "./ui";
 import { Combo, type ComboOption } from "./Combo";
-import { fmtDate, money } from "./format";
+import { money } from "./format";
 import Lots from "./Lots";
+import Products from "./Products";
+import Reports from "./Reports";
+import { DateTime, useEntryTimes } from "./DateTime";
 import StockAudit from "./StockAudit";
 import "./parties.css";
 
@@ -12,12 +15,14 @@ type Transfer = { id: string; ref: string; posting_date: string; status: string;
 type Line = { product_id: string; name: string; quantity: number };
 const today = () => new Date().toISOString().slice(0, 10);
 
-export default function Warehouses({ companyId, initialTab = "Warehouses" }: { companyId: string; initialTab?: string }) {
+export default function Warehouses({ companyId, initialTab = "Items", stockFilter = "all" }: { companyId: string; initialTab?: string; stockFilter?: string }) {
   const [tab, setTab] = useState(initialTab);
   const [list, setList] = useState<Warehouse[]>([]);
   const [transfers, setTransfers] = useState<Transfer[]>([]);
   const [edit, setEdit] = useState<Partial<Warehouse> | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const times = useEntryTimes(companyId, transfers.map((t) => t.id));
 
   const load = useCallback(async () => {
     const [w, t] = await Promise.all([supabase.rpc("list_warehouses", { p_company: companyId }), supabase.rpc("list_transfers", { p_company: companyId })]);
@@ -54,9 +59,9 @@ export default function Warehouses({ companyId, initialTab = "Warehouses" }: { c
   };
 
   return (
-    <div className="card">
+    <div className="card tabbed">
       <div className="bar">
-        {["Warehouses", "Stock Transfer", "Transfer History", "Lots & Expiry", "Stock Audit"].map((t) => <button key={t} className={t === tab ? "chip on" : "chip"} onClick={() => setTab(t)}>{t}</button>)}
+        {["Items", "Warehouses", "Stock Transfer", "Transfer History", "Lots & Expiry", "Stock Audit", "Reports"].map((t) => <button key={t} className={t === tab ? "chip on" : "chip"} onClick={() => setTab(t)}>{t}</button>)}
         {tab === "Warehouses" && <button className="primary" onClick={() => setEdit({ is_active: true, kind: "normal" })}>+ Add Warehouse</button>}
       </div>
 
@@ -80,7 +85,7 @@ export default function Warehouses({ companyId, initialTab = "Warehouses" }: { c
           <thead><tr><th>Date</th><th>Reference</th><th>From</th><th>To</th><th>Items</th><th>Remarks</th><th>Status</th><th></th></tr></thead>
           <tbody>
             {transfers.map((t) => (
-              <tr key={t.id}><td>{fmtDate(t.posting_date)}</td><td>{t.ref}</td><td>{t.from_name}</td><td>{t.to_name}</td><td>{t.items}</td><td>{t.notes}</td><td>{t.status}</td>
+              <tr key={t.id}><td><DateTime date={t.posting_date} at={times[t.id]} /></td><td>{t.ref}</td><td>{t.from_name}</td><td>{t.to_name}</td><td>{t.items}</td><td>{t.notes}</td><td>{t.status}</td>
                 <td>{t.status === "posted" && <button onClick={() => reverse(t)}>Reverse</button>}</td></tr>
             ))}
             {!transfers.length && <tr><td colSpan={8}>No transfers yet.</td></tr>}
@@ -91,6 +96,9 @@ export default function Warehouses({ companyId, initialTab = "Warehouses" }: { c
       {tab === "Lots & Expiry" && <Lots companyId={companyId} />}
 
       {tab === "Stock Audit" && <StockAudit companyId={companyId} warehouses={list.filter((w) => w.is_active)} />}
+
+      {tab === "Items" && <Products companyId={companyId} initialStatus={stockFilter} />}
+      {tab === "Reports" && <Reports companyId={companyId} />}
 
       {edit && (
         <div className="modal" role="dialog" aria-modal="true">

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { BusyButton, notify, toast } from "./ui";
-import { fmtDate, money } from "./format";
+import { money } from "./format";
+import { DateTime, useEntryTimes } from "./DateTime";
 
 type Item = { product_id: string; name: string; sku: string | null; unit: string | null; track_expiry: boolean; system_qty: number };
 type Entry = { item: Item; quantity: string; lot_no: string; expiry_date: string };
@@ -19,6 +20,7 @@ export default function StockAudit({ companyId, warehouses }: { companyId: strin
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [version, setVersion] = useState(0);
 
+  const times = useEntryTimes(companyId, history.map((h) => h.id));
   const loadHistory = useCallback(async () => {
     const { data, error } = await supabase.rpc("list_stock_counts", { p_company: companyId });
     if (error) notify(error.message); else setHistory(data as Count[]);
@@ -93,7 +95,7 @@ export default function StockAudit({ companyId, warehouses }: { companyId: strin
         <thead><tr><th>Date</th><th>Type</th><th>Warehouse</th><th>Differences</th><th>Remarks</th><th>Status</th><th></th></tr></thead>
         <tbody>
           {history.map((h) => (
-            <tr key={h.id}><td>{fmtDate(h.count_date)}</td><td>{h.kind === "count" ? "Physical Count" : "Write-off"}</td><td>{h.warehouse}</td><td>{h.items}</td><td>{h.notes}</td><td>{h.status}</td>
+            <tr key={h.id}><td><DateTime date={h.count_date} at={times[h.id]} /></td><td>{h.kind === "count" ? "Physical Count" : "Write-off"}</td><td>{h.warehouse}</td><td>{h.items}</td><td>{h.notes}</td><td>{h.status}</td>
               <td>{h.status === "pending" && <><button onClick={() => decide(h.id, true)}>Approve</button><button onClick={() => decide(h.id, false)}>Reject</button></>}</td></tr>
           ))}
           {!history.length && <tr><td colSpan={7}>No audits yet.</td></tr>}

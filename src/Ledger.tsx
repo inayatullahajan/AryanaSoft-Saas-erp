@@ -3,6 +3,7 @@ import { supabase } from "./supabase";
 import { Combo } from "./Combo";
 import { notify } from "./ui";
 import { drcr, fmtDate, money } from "./format";
+import { DateTime, fmtTime, useEntryTimes } from "./DateTime";
 import "./ledger.css";
 
 export type PartyRef = { id: string; name: string; phone: string | null };
@@ -57,6 +58,7 @@ export default function Ledger({ companyId, initial }: { companyId: string; init
   };
   useEffect(() => { if (voucher?.print) window.print(); }, [voucher]);
 
+  const times = useEntryTimes(companyId, rows.map((r) => r.ref));
   const entries = rows.filter((r) => r.transaction_id);
   const opening = Number(rows.find((r) => !r.transaction_id)?.balance ?? 0);
   const debit = entries.reduce((s, r) => s + Number(r.debit), 0);
@@ -98,7 +100,7 @@ export default function Ledger({ companyId, initial }: { companyId: string; init
                 <tbody>
                   {rows.map((r, i) => (
                     <tr key={r.transaction_id ?? i}>
-                      <td>{fmtDate(r.posting_date)}</td>
+                      <td><DateTime date={r.posting_date} at={r.ref ? times[r.ref] : undefined} /></td>
                       <td>{r.transaction_id ? (
                         <><button className="link" onClick={() => open(r.transaction_id!, false)}><span className="ref"><span>{label(r.kind)}</span><small>{r.ref}</small></span></button>
                           <button className="mini noprint" aria-label={`Print ${r.ref}`} onClick={() => open(r.transaction_id!, true)}>🖨</button></>
@@ -126,7 +128,7 @@ function VoucherView({ v, onClose }: { v: Voucher; onClose: () => void }) {
     <div className="modal voucher" role="dialog" aria-modal="true">
       <div className="sheet">
         <h2>{v.company}</h2>
-        <p><b>{label(v.kind)} {v.ref}</b> · {v.status}<br />Posting Date {fmtDate(v.posting_date)} · Document Date {fmtDate(v.document_date)} · Entered {fmtDate(v.entered_at)}<br />{v.party} {v.phone}</p>
+        <p><b>{label(v.kind)} {v.ref}</b> · {v.status}<br />Posting Date {fmtDate(v.posting_date)} · Document Date {fmtDate(v.document_date)} · Entered {fmtDate(v.entered_at)} {fmtTime(v.entered_at)}<br />{v.party} {v.phone}</p>
         {v.items.length > 0 && (
           <table><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Discount</th><th>Amount</th></tr></thead>
             <tbody>{v.items.map((i, n) => <tr key={n}><td>{i.name}</td><td>{money(i.qty)}</td><td>{money(i.price)}</td><td>{money(i.discount)}</td><td>{money(i.qty * i.price - i.discount)}</td></tr>)}</tbody></table>

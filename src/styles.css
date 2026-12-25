@@ -72,3 +72,7 @@ td details button { display: flex; width: 100%; justify-content: flex-start; }
 .summary b { text-align: right; } .warn { color: #c2410c; font-weight: 600; }
 body.loading::after { content: ""; position: fixed; z-index: 70; top: 0; left: 0; height: 3px; width: 35%; background: #38bdf8; animation: loadbar 1s ease-in-out infinite; }
 @keyframes loadbar { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+body { -webkit-font-smoothing: antialiased; letter-spacing: -.005em; }
+.dt { display: inline-grid; justify-items: center; text-align: center; line-height: 1.3; } .dt small { display: block; color: var(--mute); font-size: 11px; }
+td.num, th.num { text-align: left; } tr.closing td { font-weight: 700; background: var(--soft); }
+.tabbed > .card { border: 0; padding: 0; box-shadow: none; }
