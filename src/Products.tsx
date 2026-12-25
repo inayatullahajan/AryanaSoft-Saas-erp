@@ -50,7 +50,7 @@ export default function Products({ companyId, initialStatus }: { companyId: stri
           <tbody>
             {rows.map((p) => (
               <tr key={p.id} className={p.is_active ? "" : "off"}>
-                <td><button className="link" onClick={() => setLedger(p)}>{p.name}</button><small>{p.code}{p.track_serial ? " · Serial tracked" : ""}{p.track_expiry ? " · Expiry tracked" : ""}</small></td>
+                <td><button className="link" onClick={() => setLedger(p)}>{p.name}</button><small>{p.code}{p.track_expiry ? " · Expiry tracked" : ""}</small></td>
                 <td>{p.sku ?? "—"}<small>{p.barcode}</small></td>
                 <td>{p.category_name ?? "—"}</td>
                 <td>{Number(p.stock).toLocaleString()} {p.unit_name}{Number(p.reorder_level) > 0 && Number(p.stock) <= Number(p.reorder_level) && <small className="warn">Low stock</small>}</td>
@@ -116,7 +116,7 @@ function Form({ companyId, product, onClose, onSaved }: { companyId: string; pro
     const values = {
       name: locked ? product.name ?? "" : text("name"), sku: text("sku") || null, barcode: text("barcode") || null, category_id: category || null,
       purchase_price: locked ? Number(product.purchase_price) : Number(text("purchase_price") || 0), sale_price: Number(text("sale_price") || 0), reorder_level: Number(text("reorder_level") || 0),
-      is_active: text("status") === "active", track_serial: f.has("track_serial"), track_expiry: f.has("track_expiry"),
+      is_active: text("status") === "active", track_serial: false, track_expiry: f.has("track_expiry"),
     };
     if (!values.name || !unit) return setMsg("Product Name and Unit of Measure are required.");
     setBusy(true);
@@ -155,7 +155,6 @@ function Form({ companyId, product, onClose, onSaved }: { companyId: string; pro
         {number("sale_price", "Selling Price")}
         {number("reorder_level", "Reorder Level (Low Stock Alert)")}
         <label>Product Status<select name="status" defaultValue={product.is_active === false ? "inactive" : "active"}><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
-        <label className="check"><input type="checkbox" name="track_serial" defaultChecked={product.track_serial} />Serial Number / IMEI Tracking</label>
         <label className="check"><input type="checkbox" name="track_expiry" defaultChecked={product.track_expiry} />Expiry Date Tracking</label>
         <div className="bar"><BusyButton className="primary" busy={busy}>Save Product</BusyButton><button type="button" onClick={onClose}>Cancel</button></div>
       </form>

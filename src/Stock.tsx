@@ -66,7 +66,7 @@ export function OpeningStock({ companyId, product, onClose, onSaved }: { company
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setBusy(true);
-    const { error } = await supabase.rpc("add_opening_stock", { p_product: product.id, p_warehouse: f.get("warehouse"), p_quantity: Number(f.get("qty")), p_unit_cost: Number(f.get("cost")), p_date: f.get("date") });
+    const { error } = await supabase.rpc("add_opening_stock", { p_product: product.id, p_warehouse: f.get("warehouse"), p_quantity: Number(f.get("qty")), p_unit_cost: Number(f.get("cost")), p_date: f.get("date"), p_lot: f.get("lot") || null, p_expiry: f.get("expiry") || null });
     setBusy(false);
     if (error) setMsg(error.message); else onSaved();
   };
@@ -78,6 +78,8 @@ export function OpeningStock({ companyId, product, onClose, onSaved }: { company
         <label>Warehouse<select name="warehouse" required>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
         <label>Quantity<input name="qty" type="number" min="0" step="any" required /></label>
         <label>Unit Cost<input name="cost" type="number" min="0" step="any" required /></label>
+        <label>Lot / Batch No.<input name="lot" maxLength={60} placeholder="Automatic if left empty" /></label>
+        <label>Expiry Date<input name="expiry" type="date" /></label>
         <label>Entry Date<input name="date" type="date" defaultValue={today()} required /></label>
         <div className="bar"><BusyButton className="primary" busy={busy}>Save Opening Stock</BusyButton><button type="button" onClick={onClose}>Cancel</button></div>
       </form>

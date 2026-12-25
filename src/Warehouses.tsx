@@ -3,6 +3,8 @@ import { supabase } from "./supabase";
 import { BusyButton, notify, toast } from "./ui";
 import { Combo, type ComboOption } from "./Combo";
 import { fmtDate, money } from "./format";
+import Lots from "./Lots";
+import StockAudit from "./StockAudit";
 import "./parties.css";
 
 type Warehouse = { id: string; code: string; name: string; kind: string; is_active: boolean; quantity: number; value: number | null };
@@ -10,8 +12,8 @@ type Transfer = { id: string; ref: string; posting_date: string; status: string;
 type Line = { product_id: string; name: string; quantity: number };
 const today = () => new Date().toISOString().slice(0, 10);
 
-export default function Warehouses({ companyId }: { companyId: string }) {
-  const [tab, setTab] = useState("Warehouses");
+export default function Warehouses({ companyId, initialTab = "Warehouses" }: { companyId: string; initialTab?: string }) {
+  const [tab, setTab] = useState(initialTab);
   const [list, setList] = useState<Warehouse[]>([]);
   const [transfers, setTransfers] = useState<Transfer[]>([]);
   const [edit, setEdit] = useState<Partial<Warehouse> | null>(null);
@@ -54,7 +56,7 @@ export default function Warehouses({ companyId }: { companyId: string }) {
   return (
     <div className="card">
       <div className="bar">
-        {["Warehouses", "Stock Transfer", "Transfer History"].map((t) => <button key={t} className={t === tab ? "chip on" : "chip"} onClick={() => setTab(t)}>{t}</button>)}
+        {["Warehouses", "Stock Transfer", "Transfer History", "Lots & Expiry", "Stock Audit"].map((t) => <button key={t} className={t === tab ? "chip on" : "chip"} onClick={() => setTab(t)}>{t}</button>)}
         {tab === "Warehouses" && <button className="primary" onClick={() => setEdit({ is_active: true, kind: "normal" })}>+ Add Warehouse</button>}
       </div>
 
@@ -85,6 +87,10 @@ export default function Warehouses({ companyId }: { companyId: string }) {
           </tbody>
         </table></div>
       )}
+
+      {tab === "Lots & Expiry" && <Lots companyId={companyId} />}
+
+      {tab === "Stock Audit" && <StockAudit companyId={companyId} warehouses={list.filter((w) => w.is_active)} />}
 
       {edit && (
         <div className="modal" role="dialog" aria-modal="true">
