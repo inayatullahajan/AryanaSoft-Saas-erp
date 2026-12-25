@@ -4,6 +4,7 @@ import { supabase } from "./supabase";
 import Parties, { AreaList } from "./Parties";
 import Products from "./Products";
 import Bill from "./Bill";
+import Warehouses from "./Warehouses";
 import Ledger, { type PartyRef } from "./Ledger";
 import Settings_ from "./Settings";
 import { setDateFormat } from "./format";
@@ -103,6 +104,8 @@ export default function Shell({ company, companyId }: { company: string; company
             <Ledger key={soa?.id ?? "soa"} companyId={companyId} initial={soa} />
           ) : page === "Settings" ? (
             <Settings_ companyId={companyId} />
+          ) : page === "Warehouses" ? (
+            <Warehouses companyId={companyId} />
           ) : page === "Area List" ? (
             <AreaList companyId={companyId} />
           ) : (

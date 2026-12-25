@@ -1,0 +1,4 @@
+.combo { position: relative; }
+.drop { position: absolute; z-index: 25; top: 100%; left: 0; right: 0; min-width: 240px; max-height: 320px; overflow: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 12px 28px #0003; }
+.drop div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; cursor: pointer; font-size: 13px; }
+.drop div:hover, .drop div[aria-selected=true] { background: #eef4ff; } .drop small { color: #64748b; white-space: nowrap; }

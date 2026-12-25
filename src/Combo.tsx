@@ -1,4 +1,5 @@
 import { useState } from "react";
+import "./combo.css";
 
 export type ComboOption = { id: string; name: string; note?: string };
 

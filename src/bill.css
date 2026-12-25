@@ -16,10 +16,6 @@ main:has(.bill) { max-width: none; padding: 10px; }
 .joined { display: flex; } .joined input { border-radius: 10px 0 0 10px !important; min-width: 0; }
 .joined button { min-height: 32px; border: 1px solid #cbd5e1; border-left: 0; border-radius: 0; }
 .joined button:last-child { border-radius: 0 10px 10px 0; } .joined button.on { background: #2563eb; color: #fff; }
-.combo { position: relative; }
-.drop { position: absolute; z-index: 25; top: 100%; left: 0; right: 0; min-width: 240px; max-height: 320px; overflow: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 12px 28px #0003; }
-.drop div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; cursor: pointer; font-size: 13px; }
-.drop div:hover, .drop div[aria-selected=true] { background: #eef4ff; } .drop small { color: #64748b; white-space: nowrap; }
 @media (max-width: 900px) {
   .bill { grid-template-columns: minmax(0,1fr); grid-template-rows: none; height: auto; }
   .left { grid-row: auto; } .party { grid-template-columns: 1fr 1fr; } .pay { grid-template-columns: 1fr; } .pay .save .primary { width: 100%; }
