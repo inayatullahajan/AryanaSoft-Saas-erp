@@ -1,3 +1,4 @@
+import { ReceiptText, SquarePen, HandCoins, RotateCcw, CircleArrowDown, CircleArrowUp, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CalendarClock, Bell, ChevronDown, LogOut, Settings, Users, Truck, Package, MapPin } from "lucide-react";
 import { supabase } from "./supabase";
@@ -8,6 +9,12 @@ import Ledger, { type PartyRef } from "./Ledger";
 import Settings_ from "./Settings";
 import { setDateFormat } from "./format";
 import { consoles, globalItems, type ConsoleName, type Item } from "./modules";
+
+// Dashboard links for each console: [label, icon, page it opens]
+const quickLinks: Record<ConsoleName, [string, LucideIcon, string][]> = {
+  Customer: [["Sale Bill", ReceiptText, "Sale Bill"], ["Quotation", SquarePen, "Quotation"], ["Customer Payment", HandCoins, "Customer Payment"], ["Sale Return", RotateCcw, "Sale Return"], ["Debit List", CircleArrowDown, "Debit List"]],
+  Supplier: [["Purchase Bill", ReceiptText, "Purchase Bill"], ["Purchase Order", SquarePen, "Purchase Order"], ["Supplier Payment", HandCoins, "Supplier Payment"], ["Credit List", CircleArrowUp, "Credit List"], ["Purchase Return", RotateCcw, "Purchase Return"], ["Total Suppliers", Users, "Suppliers"]],
+};
 
 const mouse = (fn: () => void) => (e: React.PointerEvent) => { if (e.pointerType === "mouse") fn(); };
 
@@ -84,15 +91,17 @@ export default function Shell({ company, companyId }: { company: string; company
           </div>
         </header>
         <div className="crumb">Home › {con} Console › <b>{page}</b></div>
+        {page === "Dashboard" && (
+          <div className="qlinks">
+            {quickLinks[con].map(([label, Icon, target]) => (
+              <button key={label} onClick={() => { setStockFilter("all"); setStockTab("Items"); setSoa(null); setPage(target); }}><Icon size={20} />{label}</button>
+            ))}
+          </div>
+        )}
         <main>
           {page === "Dashboard" ? (
             <>
               <h1>Dashboard</h1>
-              <div className="quick">
-                {([["Customers", Users], ["Suppliers", Truck], ["Inventory", Package], ["Sale Bill", Users], ["Purchase Bill", Truck], ["Area List", MapPin]] as Item[]).map(([name, Icon]) => (
-                  <button key={name} onClick={() => { setStockFilter("all"); setCon(name === "Suppliers" || name === "Purchase Bill" ? "Supplier" : "Customer"); setPage(name); }}><Icon size={18} />{name}</button>
-                ))}
-              </div>
               <div className="grid">
                 {[con === "Customer" ? "Sales" : "Purchases", con === "Customer" ? "Receivable" : "Payable", "Expenses", "Cash in hand", "Bank"].map((t) => (
                   <div className="card" key={t}>{t}<strong className="big">—</strong></div>

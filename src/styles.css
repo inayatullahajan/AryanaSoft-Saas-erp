@@ -89,3 +89,11 @@ main { margin: 0; max-width: none; padding: 16px 24px; }
 .tabbed .scroll th { position: sticky; top: 0; }
 @media (max-width: 600px) { main { padding: 12px; } }
 .modal .wide { grid-column: 1 / -1; min-height: 0; margin: 0; }
+
+/* Dashboard quick links: a strip hanging under the location row */
+.qlinks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(110px,1fr); margin: 0 24px; overflow-x: auto; background: linear-gradient(#fff,#eef4fd); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 14px 14px; box-shadow: 0 4px 12px #0f172a12; }
+.qlinks button { flex-direction: column; gap: 6px; min-height: 66px; padding: 8px 10px; border-radius: 0; border-left: 1px solid var(--line); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.qlinks button:first-child { border-left: 0; }
+.qlinks button:hover { background: #e3eefd; color: var(--brand); }
+.qlinks svg { color: var(--brand); }
+@media (max-width: 600px) { .qlinks { margin: 0 12px; } }
