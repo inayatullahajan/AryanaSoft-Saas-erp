@@ -4,6 +4,7 @@ import { CalendarClock, Bell, ChevronDown, LogOut, Settings, Users, Truck, Packa
 import { supabase } from "./supabase";
 import Parties, { AreaList } from "./Parties";
 import Bill from "./Bill";
+import Returns from "./Returns";
 import Warehouses from "./Warehouses";
 import Ledger, { type PartyRef } from "./Ledger";
 import Settings_ from "./Settings";
@@ -121,6 +122,8 @@ export default function Shell({ company, companyId }: { company: string; company
             <Ledger key={soa?.id ?? "soa"} companyId={companyId} initial={soa} />
           ) : page === "Settings" ? (
             <Settings_ companyId={companyId} />
+          ) : page === "Sale Return" || page === "Purchase Return" ? (
+            <Returns key={page} companyId={companyId} kind={page === "Sale Return" ? "sale" : "purchase"} />
           ) : page === "Area List" ? (
             <AreaList companyId={companyId} />
           ) : (

@@ -1,0 +1,7 @@
+.ret { display: grid; grid-template-columns: minmax(250px,1fr) 3fr; gap: 12px; align-items: start; }
+.right-side { display: grid; gap: 12px; min-width: 0; }
+.ret .scroll { min-height: 160px; } .ret td input[type=number] { width: 90px; }
+.pay3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+.pay3 > div { display: grid; gap: 8px; align-content: start; } .pay3 label, .ret aside label { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
+.facts p { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding: 4px 0; border-bottom: 1px dashed #e5e9f1; font-size: 13px; }
+@media (max-width: 900px) { .ret, .pay3 { grid-template-columns: minmax(0,1fr); } }
