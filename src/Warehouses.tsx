@@ -66,7 +66,7 @@ export default function Warehouses({ companyId, initialTab = "Items", stockFilte
   return (
     <div className="tabbed">
       <div className="pagehead">
-        <h1>Inventory</h1>
+        <span />
         {tab === "Warehouses" && <button className="primary" onClick={() => setEdit({ is_active: true, kind: "normal" })}>+ Add Warehouse</button>}
       </div>
       <div className="tabs" role="tablist">
