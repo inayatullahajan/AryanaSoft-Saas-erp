@@ -1,0 +1,8 @@
+.dots { min-height: 28px; padding: 0 10px; font-size: 18px; }
+.strip { position: fixed; z-index: 35; display: flex; gap: 2px; max-width: 92vw; overflow-x: auto; padding: 4px; transform: translateY(-50%); background: #fff; border: 1px solid #e5e9f1; border-radius: 12px; box-shadow: 0 8px 24px #0f172a26; animation: strip-in .18s ease; }
+.strip button { min-height: 30px; padding: 0 12px; white-space: nowrap; font-size: 13px; font-weight: 500; }
+.strip button:hover { background: #eef4ff; color: #2563eb; } .strip button.danger:hover { background: #fef2f2; color: #b91c1c; }
+.strip.out { opacity: 0; transform: translate(12px,-50%); transition: .18s ease; }
+@keyframes strip-in { from { opacity: 0; transform: translate(16px,-50%); } }
+.thumb { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; background: #eef2f7; display: inline-block; vertical-align: middle; margin-right: 10px; }
+.preview { width: 88px; height: 88px; border-radius: 10px; object-fit: cover; border: 1px solid #e5e9f1; }

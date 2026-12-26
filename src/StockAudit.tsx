@@ -23,10 +23,11 @@ export default function StockAudit({ companyId, warehouses }: { companyId: strin
 
   const times = useEntryTimes(companyId, history.map((h) => h.id));
   const { open, viewer } = useVoucher(companyId);
+  const [page, setPage] = useState(0);
   const loadHistory = useCallback(async () => {
-    const { data, error } = await supabase.rpc("list_stock_counts", { p_company: companyId });
+    const { data, error } = await supabase.rpc("list_stock_counts", { p_company: companyId, p_offset: page * 25 });
     if (error) notify(error.message); else setHistory(data as Count[]);
-  }, [companyId]);
+  }, [companyId, page]);
   useEffect(() => { void loadHistory(); }, [loadHistory]);
   useEffect(() => {
     if (!warehouse) return setItems([]);
@@ -96,13 +97,14 @@ export default function StockAudit({ companyId, warehouses }: { companyId: strin
       <div className="scroll"><table>
         <thead><tr><th>Date</th><th>Type</th><th>Warehouse</th><th>Differences</th><th>Remarks</th><th>Status</th><th></th></tr></thead>
         <tbody>
-          {history.map((h) => (
+          {history.slice(0, 25).map((h) => (
             <tr key={h.id}><td><DateTime date={h.count_date} at={times[h.id]} /></td><td>{h.kind === "count" ? "Physical Count" : "Write-off"}</td><td>{h.warehouse}</td><td>{h.transaction_id ? <button className="link" onClick={() => open(h.transaction_id!)}>{h.items}</button> : h.items}</td><td>{h.notes}</td><td>{h.status}</td>
               <td>{h.status === "pending" && <><button onClick={() => decide(h.id, true)}>Approve</button><button onClick={() => decide(h.id, false)}>Reject</button></>}</td></tr>
           ))}
           {!history.length && <tr><td colSpan={7}>No audits yet.</td></tr>}
         </tbody>
       </table></div>
+      <div className="bar"><button className="chip" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page + 1}</span><button className="chip" disabled={history.length <= 25} onClick={() => setPage(page + 1)}>Next</button></div>
       {viewer}
     </>
   );

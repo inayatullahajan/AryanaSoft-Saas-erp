@@ -27,13 +27,15 @@ export default function Warehouses({ companyId, initialTab = "Items", stockFilte
 
   const { open, viewer } = useVoucher(companyId);
 
+  const [page, setPage] = useState(0);
+
   const load = useCallback(async () => {
-    const [w, t] = await Promise.all([supabase.rpc("list_warehouses", { p_company: companyId }), supabase.rpc("list_transfers", { p_company: companyId })]);
+    const [w, t] = await Promise.all([supabase.rpc("list_warehouses", { p_company: companyId }), supabase.rpc("list_transfers", { p_company: companyId, p_offset: page * 25 })]);
     const error = w.error ?? t.error;
     if (error) return notify(error.message);
     setList(w.data as Warehouse[]);
     setTransfers(t.data as Transfer[]);
-  }, [companyId]);
+  }, [companyId, page]);
   useEffect(() => { void load(); }, [load]);
 
   const save = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -90,7 +92,7 @@ export default function Warehouses({ companyId, initialTab = "Items", stockFilte
         <div className="scroll"><table>
           <thead><tr><th>Date</th><th>Reference</th><th>From</th><th>To</th><th>Items</th><th>Remarks</th><th>Status</th><th></th></tr></thead>
           <tbody>
-            {transfers.map((t) => (
+            {transfers.slice(0, 25).map((t) => (
               <tr key={t.id}><td><DateTime date={t.posting_date} at={times[t.id]} /></td><td><button className="link" onClick={() => open(t.id)}>{t.ref}</button></td><td>{t.from_name}</td><td>{t.to_name}</td><td>{t.items}</td><td>{t.notes}</td><td>{t.status}</td>
                 <td>{t.status === "posted" && <button onClick={() => reverse(t)}>Reverse</button>}</td></tr>
             ))}
@@ -99,6 +101,7 @@ export default function Warehouses({ companyId, initialTab = "Items", stockFilte
         </table></div>
       )}
 
+      {tab === "Transfer History" && <div className="bar"><button className="chip" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page + 1}</span><button className="chip" disabled={transfers.length <= 25} onClick={() => setPage(page + 1)}>Next</button></div>}
       {tab === "Lots & Expiry" && <Lots companyId={companyId} />}
 
       {tab === "Stock Audit" && <StockAudit companyId={companyId} warehouses={list.filter((w) => w.is_active)} />}

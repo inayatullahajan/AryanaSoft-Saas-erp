@@ -3,6 +3,7 @@ import { supabase } from "./supabase";
 import { BusyButton, toast, notify } from "./ui";
 import { fmtDate } from "./format";
 import type { PartyRef } from "./Ledger";
+import { RowMenu } from "./RowMenu";
 import "./parties.css";
 
 type Party = { id: string; name: string; phone: string; email: string | null; address: string | null; area_id: string | null; area_name: string | null; is_customer: boolean; is_supplier: boolean; is_active: boolean; credit_limit: number; balance: number; last_activity: string | null; total: number };
@@ -55,10 +56,7 @@ export default function Parties({ companyId, role, onOpenLedger }: { companyId: 
                 <td>{p.is_customer && p.is_supplier ? "Both" : p.is_customer ? "Customer" : "Supplier"}</td>
                 <td>{p.is_active ? "Active" : "Inactive"}</td>
                 <td>
-                  <details><summary aria-label="Actions">⋮</summary>
-                    <button onClick={() => setEdit(p)}>Edit</button>
-                    <button onClick={() => remove(p)}>Delete</button>
-                  </details>
+                  <RowMenu actions={[{ label: "Edit", onClick: () => setEdit(p) }, { label: "Delete", onClick: () => remove(p), danger: true }]} />
                 </td>
               </tr>
             ))}

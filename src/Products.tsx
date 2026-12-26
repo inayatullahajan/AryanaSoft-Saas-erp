@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { BusyButton, toast, notify } from "./ui";
-import { OpeningStock, ProductLedger } from "./Stock";
+import { ProductLedger } from "./Stock";
+import { RowMenu } from "./RowMenu";
+import { ItemExtras, noOpening, saveOpening } from "./ItemExtras";
+import { imageUrls, uploadImage } from "./images";
 import Units from "./Units";
 import Labels from "./Labels";
 import { fmtDate } from "./format";
@@ -20,6 +23,14 @@ export default function Products({ companyId, initialStatus }: { companyId: stri
   const [edit, setEdit] = useState<Partial<Product> | null>(null);
 
   const [ledger, setLedger] = useState<Product | null>(null);
+  const [extra, setExtra] = useState<Record<string, { brand: string | null; url?: string }>>({});
+  useEffect(() => {
+    if (!rows.length) return;
+    void supabase.from("products").select("id,brand,image_path").in("id", rows.map((r) => r.id)).then(async ({ data }) => {
+      const urls = await imageUrls((data ?? []).flatMap((d) => (d.image_path ? [d.image_path as string] : [])));
+      setExtra(Object.fromEntries((data ?? []).map((d) => [d.id, { brand: d.brand, url: d.image_path ? urls[d.image_path] : undefined }])));
+    });
+  }, [rows]);
   const [labels, setLabels] = useState<Product | null>(null);
   const [stats, setStats] = useState<Record<string, { value: number | null; closing: number; last_sale: string | null }>>({});
   useEffect(() => {
@@ -28,7 +39,6 @@ export default function Products({ companyId, initialStatus }: { companyId: stri
       setStats(Object.fromEntries(((data ?? []) as { product_id: string; value: number | null; closing: number; last_sale: string | null }[]).map((r) => [r.product_id, r]))));
   }, [companyId, rows]);
   const [units, setUnits] = useState<Product | null>(null);
-  const [stocking, setStocking] = useState<Product | null>(null);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc("list_products", { p_company: companyId, p_search: search.trim(), p_status: status, p_limit: SIZE, p_offset: page * SIZE });
@@ -61,7 +71,7 @@ export default function Products({ companyId, initialStatus }: { companyId: stri
           <tbody>
             {rows.map((p) => (
               <tr key={p.id} className={p.is_active ? "" : "off"}>
-                <td><button className="link" onClick={() => setLedger(p)}>{p.name}</button><small>{p.code}{p.track_expiry ? " · Expiry tracked" : ""}</small></td>
+                <td>{extra[p.id]?.url ? <img className="thumb" src={extra[p.id]!.url} alt="" /> : <span className="thumb" />}<button className="link" onClick={() => setLedger(p)}>{p.name}</button><small>{extra[p.id]?.brand ? `${extra[p.id]!.brand} · ` : ""}{p.code}{p.track_expiry ? " · Expiry tracked" : ""}</small></td>
                 <td>{p.sku ?? "—"}<small>{p.barcode}</small></td>
                 <td>{p.category_name ?? "—"}</td>
                 <td>{Number(p.stock).toLocaleString()} {p.unit_name}{Number(p.reorder_level) > 0 && Number(p.stock) <= Number(p.reorder_level) && <small className="warn">Low stock</small>}</td>
@@ -71,7 +81,7 @@ export default function Products({ companyId, initialStatus }: { companyId: stri
                 <td>{stats[p.id]?.value != null ? Number(stats[p.id]!.value).toLocaleString() : "—"}</td>
                 <td>{fmtDate(stats[p.id]?.last_sale)}</td>
                 <td>{p.is_active ? "Active" : "Inactive"}</td>
-                <td><details><summary aria-label="Actions">⋮</summary><button onClick={() => setEdit(p)}>Edit</button><button onClick={() => setUnits(p)}>Units</button><button onClick={() => setLabels(p)}>Barcode Labels</button><button onClick={() => setStocking(p)}>Opening Stock</button><button onClick={() => remove(p)}>Delete</button></details></td>
+                <td><RowMenu actions={[{ label: "Edit", onClick: () => setEdit(p) }, { label: "Units", onClick: () => setUnits(p) }, { label: "Barcode Labels", onClick: () => setLabels(p) }, { label: "Delete", onClick: () => remove(p), danger: true }]} /></td>
               </tr>
             ))}
             {!rows.length && <tr><td colSpan={11}>No records found.</td></tr>}
@@ -85,7 +95,6 @@ export default function Products({ companyId, initialStatus }: { companyId: stri
       </div>
       {labels && <Labels item={labels} onClose={() => setLabels(null)} />}
       {units && <Units companyId={companyId} product={units} onClose={() => setUnits(null)} />}
-      {stocking && <OpeningStock companyId={companyId} product={stocking} onClose={() => setStocking(null)} onSaved={() => { setStocking(null); toast("Opening stock saved"); void load(); }} />}
       {edit && <Form companyId={companyId} product={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); setMsg(""); toast("Saved"); void load(); }} />}
     </div>
   );
@@ -101,6 +110,10 @@ function Form({ companyId, product, onClose, onSaved }: { companyId: string; pro
   const [busy, setBusy] = useState(false);
 
   const [locked, setLocked] = useState(!!product.id);
+  const [savedId, setSavedId] = useState(product.id);
+  const [brand, setBrand] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [opening, setOpening] = useState(noOpening);
   useEffect(() => {
     if (!product.id) return;
     void supabase.from("inventory_movements").select("id", { count: "exact", head: true }).eq("product_id", product.id)
@@ -130,17 +143,21 @@ function Form({ companyId, product, onClose, onSaved }: { companyId: string; pro
     const f = new FormData(e.currentTarget);
     const text = (k: string) => String(f.get(k) ?? "").trim();
     const values = {
-      name: locked ? product.name ?? "" : text("name"), sku: text("sku") || null, barcode: text("barcode") || null, category_id: category || null,
+      brand: brand.trim() || null, name: locked ? product.name ?? "" : text("name"), sku: text("sku") || null, barcode: text("barcode") || null, category_id: category || null,
       purchase_price: locked ? Number(product.purchase_price) : Number(text("purchase_price") || 0), sale_price: Number(text("sale_price") || 0), reorder_level: Number(text("reorder_level") || 0),
       is_active: text("status") === "active", track_serial: false, track_expiry: f.has("track_expiry"),
     };
     if (!values.name || !unit) return setMsg("Product Name and Unit of Measure are required.");
     setBusy(true);
-    const { error } = product.id
-      ? await supabase.from("products").update(values).eq("id", product.id).select("id").single()
-      : await supabase.from("products").insert({ ...values, company_id: companyId, base_unit_id: unit });
+    const { data, error } = savedId
+      ? await supabase.from("products").update(values).eq("id", savedId).select("id,image_path").single()
+      : await supabase.from("products").insert({ ...values, company_id: companyId, base_unit_id: unit }).select("id,image_path").single();
+    if (error) { setBusy(false); return setMsg(error.message); }
+    setSavedId(data.id); // a retry updates this item instead of adding it twice
+    const problem = (file ? await uploadImage(companyId, data.id, file, data.image_path) : null)
+      ?? (locked ? null : await saveOpening(companyId, data.id, opening, values.purchase_price));
     setBusy(false);
-    if (error) setMsg(error.message); else onSaved();
+    if (problem) setMsg(`Item saved, but: ${problem}`); else onSaved();
   };
 
   const number = (name: "purchase_price" | "sale_price" | "reorder_level", label: string) => (
@@ -171,6 +188,7 @@ function Form({ companyId, product, onClose, onSaved }: { companyId: string; pro
         {number("purchase_price", "Purchase Price")}
         {number("sale_price", "Selling Price")}
         {number("reorder_level", "Reorder Level (Low Stock Alert)")}
+        <ItemExtras companyId={companyId} productId={product.id} brand={brand} setBrand={setBrand} setFile={setFile} opening={opening} setOpening={setOpening} locked={locked} />
         <label>Product Status<select name="status" defaultValue={product.is_active === false ? "inactive" : "active"}><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
         <label className="check"><input type="checkbox" name="track_expiry" defaultChecked={product.track_expiry} />Expiry Date Tracking</label>
         <div className="bar"><BusyButton className="primary" busy={busy}>Save Product</BusyButton><button type="button" onClick={onClose}>Cancel</button></div>
