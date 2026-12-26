@@ -104,6 +104,28 @@ export default function Bill({ companyId, kind }: { companyId: string; kind: "sa
     return () => { live = false; };
   }, [found?.id, head.warehouse, head.postDate, saved]);
 
+  const [scan, setScan] = useState("");
+  const onScan = async () => {
+    const code = scan.trim();
+    if (!code) return;
+    setScan("");
+    const hit = await supabase.rpc("scan_item", { p_company: companyId, p_code: code });
+    const match = (hit.data as { product_id: string; name: string; unit_id: string }[] | null)?.[0];
+    if (!match) return setMsg(hit.error?.message ?? `No item has barcode ${code}.`);
+    const [list, all] = await Promise.all([supabase.rpc("list_products", { p_company: companyId, p_search: match.name, p_status: "active", p_limit: 20 }), loadUnits(match.product_id)]);
+    const p = (list.data as Item[] | null)?.find((x) => x.id === match.product_id);
+    const u = all.find((x) => x.unit_id === match.unit_id);
+    if (!p || !u) return setMsg("The scanned item could not be loaded.");
+    const f = Number(u.factor);
+    const selling = u.is_base ? Number(p.sale_price) : Number(u.sale_price ?? Number(p.sale_price) * f);
+    const price = sale ? selling : Number(p.purchase_price) * f;
+    if (!(price > 0) || (!sale && p.track_expiry)) { setItem({ ...blank, name: p.name }); return setMsg("Enter price or expiry for this item, then add it."); }
+    setLines((old) => {
+      const at = old.findIndex((l) => l.product_id === p.id && l.unit_id === u.unit_id && !l.expiry_date);
+      if (at >= 0) return old.map((l, i) => (i === at ? { ...l, quantity: l.quantity + 1 } : l));
+      return [...old, { product_id: p.id, name: p.name, quantity: 1, price, sale_price: sale ? 0 : selling, discount: 0, lot_no: null, expiry_date: null, unit_id: u.unit_id, unit: u.units_of_measure.name, factor: f }];
+    });
+  };
   const [units, setUnits] = useState<ItemUnit[]>([]);
   const [unitId, setUnitId] = useState("");
   useEffect(() => {
@@ -185,9 +207,11 @@ export default function Bill({ companyId, kind }: { companyId: string; kind: "sa
       <div className="left">
       <aside className="card items">
         <h2>Add Item</h2>
+        <label className="wide">Scan Barcode<input value={scan} autoFocus placeholder="Scan or type, then Enter" onChange={(e) => setScan(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void onScan(); } }} /></label>
         <div className="wide"><Combo label="Item Name / SKU / Barcode" inputRef={itemRef} value={item.name} options={items.map((i) => ({ id: i.id, name: i.name, note: `Stock ${fmt(Number(i.stock))} ${i.unit_name}` }))}
           onType={(name) => setItem({ ...blank, name })} onPick={(o) => setItem({ ...blank, name: o.name })} /></div>
         {units.length > 1 && <label className="wide">Unit<select value={unit?.unit_id ?? ""} onChange={(e) => chooseUnit(e.target.value)}>{units.map((u) => <option key={u.unit_id} value={u.unit_id}>{u.units_of_measure.name}{u.is_base ? "" : ` (${fmt(Number(u.factor))})`}</option>)}</select></label>}
+        {factor > 1 && <p className="wide">1 {unit?.units_of_measure.name} = {fmt(factor)} {units.find((u) => u.is_base)?.units_of_measure.name}{Number(item.price) > 0 ? ` · ${fmt(Number(item.price) / factor)} each` : ""}</p>}
         {num("price", sale ? "Selling Price" : "Purchase Price")}{!sale && num("sale", "Selling Price")}{num("qty", "Quantity")}{num("discount", "Item Discount (Rs)")}
         <label className="wide">In Stock<input disabled value={found ? `${fmt(available)} ${found.unit_name}` : item.name ? (sale ? "Not in list" : "New item") : ""} /></label>
         {low && <p className="warn wide">Low stock alert</p>}

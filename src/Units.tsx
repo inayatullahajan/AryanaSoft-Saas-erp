@@ -17,11 +17,19 @@ export default function Units({ companyId, product, onClose }: { companyId: stri
   const [name, setName] = useState("");
   const [factor, setFactor] = useState("");
   const [price, setPrice] = useState("");
+  const [code, setCode] = useState("");
+  const [basePrice, setBasePrice] = useState(0);
+  const saveBase = async () => {
+    const { error } = await supabase.from("products").update({ sale_price: basePrice }).eq("id", product.id).select("id").single();
+    if (error) notify(error.message); else toast("Price saved");
+  };
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     setRows(await loadUnits(product.id));
     const { data } = await supabase.from("units_of_measure").select("id,name").eq("company_id", companyId).eq("is_active", true).order("name");
     setNames(data ?? []);
+    const p = await supabase.from("products").select("sale_price").eq("id", product.id).single();
+    setBasePrice(Number(p.data?.sale_price ?? 0));
   }, [companyId, product.id]);
   useEffect(() => { void load(); }, [load]);
   const base = rows.find((r) => r.is_base)?.units_of_measure.name ?? "base unit";
@@ -39,13 +47,14 @@ export default function Units({ companyId, product, onClose }: { companyId: stri
     }
     const existing = rows.find((r) => r.unit_id === unit);
     if (existing?.is_base) { setBusy(false); return notify("The base unit cannot be changed."); }
-    const values = { factor: Number(factor), sale_price: price ? Number(price) : null };
+    if (price && Number(price) <= basePrice && Number(factor) > 1 && !window.confirm(`${factor} ${base} would sell for ${price}, but one ${base} sells for ${basePrice}. Save anyway?`)) { setBusy(false); return; }
+    const values = { factor: Number(factor), sale_price: price ? Number(price) : null, barcode: code.trim() || null };
     const { error } = existing
       ? await supabase.from("product_units").update(values).eq("product_id", product.id).eq("unit_id", unit).select("id").single()
       : await supabase.from("product_units").insert({ ...values, company_id: companyId, product_id: product.id, unit_id: unit });
     setBusy(false);
     if (error) return notify(error.message);
-    setName(""); setFactor(""); setPrice(""); toast("Unit saved"); void load();
+    setName(""); setFactor(""); setPrice(""); setCode(""); toast("Unit saved"); void load();
   };
 
   return (
@@ -60,10 +69,13 @@ export default function Units({ companyId, product, onClose }: { companyId: stri
             </tr>
           ))}</tbody>
         </table></div>
+        <label>Selling Price of one {base}<span className="bar"><input type="number" min="0" step="any" value={basePrice || ""} onChange={(e) => setBasePrice(Number(e.target.value))} /><button type="button" className="chip" onClick={saveBase}>Save Price</button></span></label>
         <label>Unit Name<input list="unit-names" value={name} placeholder="Carton" onChange={(e) => setName(e.target.value)} /></label>
         <datalist id="unit-names">{names.map((u) => <option key={u.id} value={u.name} />)}</datalist>
         <label>Contains how many {base}<input type="number" min="0" step="any" value={factor} onChange={(e) => setFactor(e.target.value)} /></label>
         <label>Selling Price of this unit<input type="number" min="0" step="any" value={price} placeholder="Automatic" onChange={(e) => setPrice(e.target.value)} /></label>
+        {Number(price) > 0 && Number(factor) > 0 && <p className="wide">Price per {base}: {money(Number(price) / Number(factor))}</p>}
+        <label>Barcode of this unit<input value={code} placeholder="Optional" onChange={(e) => setCode(e.target.value)} /></label>
         <div className="bar"><BusyButton className="primary" busy={busy}>Save Unit</BusyButton><button type="button" onClick={onClose}>Close</button></div>
       </form>
     </div>

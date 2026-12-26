@@ -3,10 +3,11 @@ import { supabase } from "./supabase";
 import { BusyButton, notify, toast } from "./ui";
 import { money } from "./format";
 import { DateTime, useEntryTimes } from "./DateTime";
+import { useVoucher } from "./Voucher";
 
 type Item = { product_id: string; name: string; sku: string | null; unit: string | null; track_expiry: boolean; system_qty: number };
 type Entry = { item: Item; quantity: string; lot_no: string; expiry_date: string };
-type Count = { id: string; count_date: string; kind: string; warehouse: string; status: string; notes: string | null; items: string };
+type Count = { id: string; count_date: string; kind: string; warehouse: string; status: string; notes: string | null; items: string; transaction_id: string | null };
 
 export default function StockAudit({ companyId, warehouses }: { companyId: string; warehouses: { id: string; name: string }[] }) {
   const [kind, setKind] = useState<"count" | "writeoff">("count");
@@ -21,6 +22,7 @@ export default function StockAudit({ companyId, warehouses }: { companyId: strin
   const [version, setVersion] = useState(0);
 
   const times = useEntryTimes(companyId, history.map((h) => h.id));
+  const { open, viewer } = useVoucher(companyId);
   const loadHistory = useCallback(async () => {
     const { data, error } = await supabase.rpc("list_stock_counts", { p_company: companyId });
     if (error) notify(error.message); else setHistory(data as Count[]);
@@ -95,12 +97,13 @@ export default function StockAudit({ companyId, warehouses }: { companyId: strin
         <thead><tr><th>Date</th><th>Type</th><th>Warehouse</th><th>Differences</th><th>Remarks</th><th>Status</th><th></th></tr></thead>
         <tbody>
           {history.map((h) => (
-            <tr key={h.id}><td><DateTime date={h.count_date} at={times[h.id]} /></td><td>{h.kind === "count" ? "Physical Count" : "Write-off"}</td><td>{h.warehouse}</td><td>{h.items}</td><td>{h.notes}</td><td>{h.status}</td>
+            <tr key={h.id}><td><DateTime date={h.count_date} at={times[h.id]} /></td><td>{h.kind === "count" ? "Physical Count" : "Write-off"}</td><td>{h.warehouse}</td><td>{h.transaction_id ? <button className="link" onClick={() => open(h.transaction_id!)}>{h.items}</button> : h.items}</td><td>{h.notes}</td><td>{h.status}</td>
               <td>{h.status === "pending" && <><button onClick={() => decide(h.id, true)}>Approve</button><button onClick={() => decide(h.id, false)}>Reject</button></>}</td></tr>
           ))}
           {!history.length && <tr><td colSpan={7}>No audits yet.</td></tr>}
         </tbody>
       </table></div>
+      {viewer}
     </>
   );
 }

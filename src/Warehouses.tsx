@@ -7,6 +7,7 @@ import Lots from "./Lots";
 import Products from "./Products";
 import Reports from "./Reports";
 import { DateTime, useEntryTimes } from "./DateTime";
+import { useVoucher } from "./Voucher";
 import StockAudit from "./StockAudit";
 import "./parties.css";
 
@@ -23,6 +24,8 @@ export default function Warehouses({ companyId, initialTab = "Items", stockFilte
   const [busy, setBusy] = useState(false);
 
   const times = useEntryTimes(companyId, transfers.map((t) => t.id));
+
+  const { open, viewer } = useVoucher(companyId);
 
   const load = useCallback(async () => {
     const [w, t] = await Promise.all([supabase.rpc("list_warehouses", { p_company: companyId }), supabase.rpc("list_transfers", { p_company: companyId })]);
@@ -88,7 +91,7 @@ export default function Warehouses({ companyId, initialTab = "Items", stockFilte
           <thead><tr><th>Date</th><th>Reference</th><th>From</th><th>To</th><th>Items</th><th>Remarks</th><th>Status</th><th></th></tr></thead>
           <tbody>
             {transfers.map((t) => (
-              <tr key={t.id}><td><DateTime date={t.posting_date} at={times[t.id]} /></td><td>{t.ref}</td><td>{t.from_name}</td><td>{t.to_name}</td><td>{t.items}</td><td>{t.notes}</td><td>{t.status}</td>
+              <tr key={t.id}><td><DateTime date={t.posting_date} at={times[t.id]} /></td><td><button className="link" onClick={() => open(t.id)}>{t.ref}</button></td><td>{t.from_name}</td><td>{t.to_name}</td><td>{t.items}</td><td>{t.notes}</td><td>{t.status}</td>
                 <td>{t.status === "posted" && <button onClick={() => reverse(t)}>Reverse</button>}</td></tr>
             ))}
             {!transfers.length && <tr><td colSpan={8}>No transfers yet.</td></tr>}
@@ -103,6 +106,7 @@ export default function Warehouses({ companyId, initialTab = "Items", stockFilte
       {tab === "Items" && <Products companyId={companyId} initialStatus={stockFilter} />}
       {tab === "Reports" && <Reports companyId={companyId} />}
 
+      {viewer}
       {edit && (
         <div className="modal" role="dialog" aria-modal="true">
           <form onSubmit={save}>

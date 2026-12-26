@@ -10,3 +10,10 @@
 }
 .ref { display: grid; text-align: left; text-transform: capitalize; line-height: 1.25; }
 tr.closing td { font-weight: 700; background: #eef4ff; border-top: 2px solid #94a3b8; }
+.vhead { display: flex; justify-content: space-between; gap: 16px; border-bottom: 2px solid #14213d; padding-bottom: 10px; margin-bottom: 12px; }
+.vhead h2 { margin: 0; } .kind { text-transform: capitalize; } .vmeta { display: grid; justify-items: end; font-size: 12px; } .pair { display: contents; }
+.sheet table { margin-bottom: 8px; } .sheet th, .sheet td { padding: 7px 8px; }
+@media print { body:has(.voucher) main { visibility: hidden; } .voucher, .voucher * { visibility: visible; } .voucher { position: absolute !important; top: 0; left: 0; right: 0; } body:has(.voucher) .scroll:not(.voucher *), body:has(.voucher) .card { display: none; } }
+.label-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px,1fr)); gap: 6px; }
+.label { display: grid; justify-items: center; gap: 2px; padding: 6px; border: 1px dashed #cbd5e1; text-align: center; font-size: 11px; break-inside: avoid; color: #000; background: #fff; } .label svg { max-width: 100%; }
+@media print { body:has(.labels) main { visibility: hidden; } .labels, .labels * { visibility: visible; } .labels { position: absolute !important; top: 0; left: 0; right: 0; background: none !important; display: block !important; } body:has(.labels) .tabbed .scroll { display: none; } }

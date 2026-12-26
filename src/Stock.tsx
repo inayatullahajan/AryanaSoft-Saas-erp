@@ -3,6 +3,7 @@ import { supabase } from "./supabase";
 import { BusyButton, notify } from "./ui";
 import { fmtDate } from "./format";
 import { DateTime, useEntryTimes } from "./DateTime";
+import { useVoucher } from "./Voucher";
 
 const today = () => new Date().toISOString().slice(0, 10);
 type Row = { posting_date: string; document: string; kind: string; warehouse: string; party: string | null; qty_in: number; qty_out: number; unit_cost: number | null; balance: number };
@@ -23,6 +24,7 @@ export function ProductLedger({ companyId, product, onBack }: { companyId: strin
   }, [companyId, product.id, from, to]);
 
   const times = useEntryTimes(companyId, rows.map((r) => r.document));
+  const { open, viewer } = useVoucher(companyId);
   const exportCsv = () => {
     const safe = (v: string | number) => `"${String(v).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`;
     const csv = [HEAD, ...rows.map(cells)].map((r) => r.map(safe).join(",")).join("\n");
@@ -47,9 +49,10 @@ export function ProductLedger({ companyId, product, onBack }: { companyId: strin
       <div className="scroll">
         <table>
           <thead><tr>{HEAD.map((h) => <th key={h}>{h}</th>)}</tr></thead>
-          <tbody>{rows.map((r, i) => <tr key={i}>{cells(r).map((c, j) => <td key={j}>{j === 0 ? <DateTime date={r.posting_date} at={times[r.document]} /> : c}</td>)}</tr>)}</tbody>
+          <tbody>{rows.map((r, i) => <tr key={i}>{cells(r).map((c, j) => <td key={j}>{j === 0 ? <DateTime date={r.posting_date} at={times[r.document]} /> : j === 1 ? <button className="link" onClick={() => open(r.document)}>{r.document}</button> : c}</td>)}</tr>)}</tbody>
         </table>
       </div>
+      {viewer}
     </div>
   );
 }

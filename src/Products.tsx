@@ -3,6 +3,8 @@ import { supabase } from "./supabase";
 import { BusyButton, toast, notify } from "./ui";
 import { OpeningStock, ProductLedger } from "./Stock";
 import Units from "./Units";
+import Labels from "./Labels";
+import { fmtDate } from "./format";
 import "./parties.css";
 
 type Product = { id: string; code: string; name: string; sku: string | null; barcode: string | null; category_id: string | null; category_name: string | null; base_unit_id: string; unit_name: string; purchase_price: number; sale_price: number; reorder_level: number; is_active: boolean; track_serial: boolean; track_expiry: boolean; stock: number; total: number };
@@ -18,6 +20,13 @@ export default function Products({ companyId, initialStatus }: { companyId: stri
   const [edit, setEdit] = useState<Partial<Product> | null>(null);
 
   const [ledger, setLedger] = useState<Product | null>(null);
+  const [labels, setLabels] = useState<Product | null>(null);
+  const [stats, setStats] = useState<Record<string, { value: number | null; closing: number; last_sale: string | null }>>({});
+  useEffect(() => {
+    const day = new Date().toISOString().slice(0, 10);
+    void supabase.rpc("inventory_report", { p_company: companyId, p_from: day, p_to: day }).then(({ data }) =>
+      setStats(Object.fromEntries(((data ?? []) as { product_id: string; value: number | null; closing: number; last_sale: string | null }[]).map((r) => [r.product_id, r]))));
+  }, [companyId, rows]);
   const [units, setUnits] = useState<Product | null>(null);
   const [stocking, setStocking] = useState<Product | null>(null);
 
@@ -48,7 +57,7 @@ export default function Products({ companyId, initialStatus }: { companyId: stri
       </div>
       <div className="scroll">
         <table>
-          <thead><tr><th>Product Name</th><th>SKU / Barcode</th><th>Category</th><th>Stock on Hand</th><th>Purchase Price</th><th>Selling Price</th><th>Status</th><th></th></tr></thead>
+          <thead><tr><th>Product Name</th><th>SKU / Barcode</th><th>Category</th><th>Stock on Hand</th><th>Purchase Price</th><th>Selling Price</th><th>Average Cost</th><th>Stock Value</th><th>Last Sale</th><th>Status</th><th></th></tr></thead>
           <tbody>
             {rows.map((p) => (
               <tr key={p.id} className={p.is_active ? "" : "off"}>
@@ -58,11 +67,14 @@ export default function Products({ companyId, initialStatus }: { companyId: stri
                 <td>{Number(p.stock).toLocaleString()} {p.unit_name}{Number(p.reorder_level) > 0 && Number(p.stock) <= Number(p.reorder_level) && <small className="warn">Low stock</small>}</td>
                 <td>{Number(p.purchase_price).toLocaleString()}</td>
                 <td>{Number(p.sale_price).toLocaleString()}</td>
+                <td>{stats[p.id]?.value != null && Number(stats[p.id]!.closing) > 0 ? (Number(stats[p.id]!.value) / Number(stats[p.id]!.closing)).toLocaleString(undefined, { maximumFractionDigits: 2 }) : "—"}</td>
+                <td>{stats[p.id]?.value != null ? Number(stats[p.id]!.value).toLocaleString() : "—"}</td>
+                <td>{fmtDate(stats[p.id]?.last_sale)}</td>
                 <td>{p.is_active ? "Active" : "Inactive"}</td>
-                <td><details><summary aria-label="Actions">⋮</summary><button onClick={() => setEdit(p)}>Edit</button><button onClick={() => setUnits(p)}>Units</button><button onClick={() => setStocking(p)}>Opening Stock</button><button onClick={() => remove(p)}>Delete</button></details></td>
+                <td><details><summary aria-label="Actions">⋮</summary><button onClick={() => setEdit(p)}>Edit</button><button onClick={() => setUnits(p)}>Units</button><button onClick={() => setLabels(p)}>Barcode Labels</button><button onClick={() => setStocking(p)}>Opening Stock</button><button onClick={() => remove(p)}>Delete</button></details></td>
               </tr>
             ))}
-            {!rows.length && <tr><td colSpan={8}>No records found.</td></tr>}
+            {!rows.length && <tr><td colSpan={11}>No records found.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -71,6 +83,7 @@ export default function Products({ companyId, initialStatus }: { companyId: stri
         <button disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
         <button disabled={(page + 1) * SIZE >= total} onClick={() => setPage(page + 1)}>Next</button>
       </div>
+      {labels && <Labels item={labels} onClose={() => setLabels(null)} />}
       {units && <Units companyId={companyId} product={units} onClose={() => setUnits(null)} />}
       {stocking && <OpeningStock companyId={companyId} product={stocking} onClose={() => setStocking(null)} onSaved={() => { setStocking(null); toast("Opening stock saved"); void load(); }} />}
       {edit && <Form companyId={companyId} product={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); setMsg(""); toast("Saved"); void load(); }} />}
@@ -101,7 +114,7 @@ function Form({ companyId, product, onClose, onSaved }: { companyId: string; pro
         supabase.from("units_of_measure").select("id,name").eq("company_id", companyId).eq("is_active", true).order("name"),
       ]);
       setCategories(c.data ?? []); setUnits(u.data ?? []);
-      setUnit((v) => v || (u.data?.[0]?.id ?? ""));
+      setUnit((v) => v || (u.data?.find((x) => ["unit", "piece", "pcs"].includes(x.name.toLowerCase()))?.id ?? ""));
     })();
   }, [companyId]);
 
@@ -151,6 +164,7 @@ function Form({ companyId, product, onClose, onSaved }: { companyId: string; pro
         <div className="bar"><input aria-label="New category name" placeholder="New category" value={newCategory} onChange={(e) => setNewCategory(e.target.value)} /><button type="button" className="chip" onClick={addCategory}>Add Category</button></div>
         <label>Unit of Measure *
           <select value={unit} disabled={!!product.id} onChange={(e) => setUnit(e.target.value)}>
+            <option value="">Select the smallest unit (Piece / Unit)</option>
             {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
         </label>
